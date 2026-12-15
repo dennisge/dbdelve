@@ -37569,3 +37569,26 @@ fn column_picker_search_limits_a_wide_result_and_restores_it(cx: &mut TestAppCon
         quit(workspace, cx);
     });
 }
+
+#[gpui::test]
+fn reopening_filter_after_removing_its_focused_editor(cx: &mut TestAppContext) {
+    store::tests::with_home(|| {
+        let (workspace, cx) = launch_on_sqlite_holding(cx, EMPTY_BIRDS);
+        open_own_table(&workspace, cx, "birds");
+        click_selector(cx, "add-filter");
+        click_selector(cx, "filter-value");
+        cx.simulate_input("id");
+        settle(cx);
+        click_selector(cx, "remove-filter-0");
+        assert!(cx.debug_bounds("remove-filter-0").is_none());
+        click_selector(cx, "add-filter");
+        assert!(cx.debug_bounds("remove-filter-0").is_some());
+        click_selector(cx, "filter-value");
+        cx.dispatch_action(crate::actions::ClearFilter);
+        settle(cx);
+        assert!(cx.debug_bounds("remove-filter-0").is_none());
+        click_selector(cx, "add-filter");
+        assert!(cx.debug_bounds("remove-filter-0").is_some());
+        quit(workspace, cx);
+    });
+}
