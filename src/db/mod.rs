@@ -1554,6 +1554,109 @@ pub enum ConnectionConfig {
 }
 
 impl ConnectionConfig {
+    /// Export the saved endpoint, never a tunnel's temporary listening port.
+    pub(crate) fn clipboard_url(&self, password: &str) -> Result<String, &'static str> {
+        use percent_encoding::{NON_ALPHANUMERIC, utf8_percent_encode};
+        const SAFE: &percent_encoding::AsciiSet = &NON_ALPHANUMERIC
+            .remove(b'-')
+            .remove(b'.')
+            .remove(b'_')
+            .remove(b'~');
+        let encode = |value: &str| utf8_percent_encode(value, SAFE).to_string();
+        let scheme = self.engine().as_str();
+        match self {
+            Self::Sqlite { path, .. } | Self::Turso { path, .. } | Self::DuckDb { path, .. } => {
+                const PATH: &percent_encoding::AsciiSet = &SAFE.remove(b'/').remove(b':');
+                let path = utf8_percent_encode(path, PATH).to_string();
+                return Ok(format!("{scheme}://{path}"));
+            }
+            Self::Snowflake(_) => {
+                return Err("Snowflake key-pair profiles have no connection URL.");
+            }
+            Self::External(external) => {
+                let mut base = if external.connection.contains('=') {
+                    external.connection.trim_end_matches(';').to_string()
+                } else {
+                    format!("DSN={}", external.connection)
+                };
+                for (key, value) in [("UID", external.user.as_str()), ("PWD", password)] {
+                    if value.contains([';', '\0']) {
+                        return Err("This ODBC credential cannot be represented safely.");
+                    }
+                    if key == "UID" && value.is_empty() {
+                        continue;
+                    }
+                    let value = if value.starts_with('{')
+                        || value.trim() != value
+                        || (key == "PWD"
+                            && external
+                                .connection
+                                .to_ascii_lowercase()
+                                .contains("postgres")
+                            && value.contains(['+', '%']))
+                    {
+                        format!("{{{}}}", value.replace('}', "}}"))
+                    } else {
+                        value.to_string()
+                    };
+                    base.push_str(&format!(";{key}={value}"));
+                }
+                return Ok(base);
+            }
+            _ => {}
+        }
+        if self.password_command().is_some() {
+            return Err("This profile uses a password command, not a saved password.");
+        }
+        if let Self::MongoDb(config) = self {
+            return mongo::clipboard_url(config, password);
+        }
+        let server = self.server().ok_or("This connection has no URL.")?;
+        let host = server.host.trim();
+        if host.contains(['@', '/', '?', '#', '\\', '%']) || host.contains(char::is_whitespace) {
+            return Err("This host cannot be represented in a connection URL.");
+        }
+        let mut url = format!("{scheme}://");
+        if !server.user.is_empty() || !password.is_empty() {
+            url.push_str(&encode(&server.user));
+            if !password.is_empty() {
+                url.push(':');
+                url.push_str(&encode(password));
+            }
+            url.push('@');
+        }
+        if host.parse::<std::net::Ipv6Addr>().is_ok() {
+            url.push_str(&format!("[{host}]"));
+        } else {
+            url.push_str(host);
+        }
+        if let Some(port) = server.port {
+            url.push_str(&format!(":{port}"));
+        }
+        url.push('/');
+        url.push_str(&encode(&server.database));
+        let mut params = url::form_urlencoded::Serializer::new(String::new());
+        if self.service().is_none() || server.sslmode != SslMode::Prefer {
+            params.append_pair("sslmode", server.sslmode.as_str());
+        }
+        for (key, value) in [
+            ("service", self.service()),
+            ("sslrootcert", server.root_certificate.as_deref()),
+            ("sslcert", server.client_certificate.as_deref()),
+            ("sslkey", server.client_key.as_deref()),
+        ] {
+            if let Some(value) = value {
+                params.append_pair(key, value);
+            }
+        }
+        let query = params.finish();
+        if !query.is_empty() {
+            url.push('?');
+            url.push_str(&query);
+        }
+        Ok(url)
+    }
+
     /// A Postgres profile that names no connection service.
     pub fn postgres(server: ServerConfig) -> Self {
         Self::Postgres(PostgresConfig {
@@ -6743,6 +6846,54 @@ mod tests {
         for engine in Engine::ALL {
             assert_eq!(Engine::parse(engine.as_str()), Ok(engine));
         }
+    }
+
+    #[test]
+    fn clipboard_urls_do_not_weaken_mongo_tls() {
+        let mut config = ConnectionConfig::from_url("mongodb://user@db.example/birds").unwrap();
+        assert!(config.clipboard_url("example").is_err());
+        for mode in [SslMode::VerifyCa, SslMode::VerifyFull] {
+            config.server_mut().unwrap().sslmode = mode;
+            let url = config.clipboard_url("example").unwrap();
+            assert!(url.ends_with("?tls=true"));
+        }
+    }
+
+    #[test]
+    fn clipboard_urls_preserve_credentials_database_and_tls() {
+        for scheme in [
+            "mysql",
+            "postgres",
+            "mariadb",
+            "mssql",
+            "clickhouse",
+            "redis",
+            "mongodb",
+        ] {
+            let database = if scheme == "redis" { "3" } else { "birds" };
+            let tls = if scheme == "mongodb" { "?tls=true" } else { "" };
+            let config = ConnectionConfig::from_url(&format!(
+                "{scheme}://name%40example.org@db.example:1234/{database}{tls}"
+            ))
+            .unwrap();
+            let password = "a+%:@/?#= &é";
+            let url = config.clipboard_url(password).unwrap();
+            assert!(!url.contains(password));
+            let restored = ConnectionConfig::from_url(&url).unwrap();
+            let server = restored.server().unwrap();
+            assert_eq!(server.user, "name@example.org");
+            assert_eq!(server.password, password);
+            assert_eq!(server.database, database);
+            assert_eq!(server.port, Some(1234));
+            assert_eq!(server.sslmode, config.server().unwrap().sslmode);
+        }
+        let config =
+            ConnectionConfig::from_url("mysql://user@db.example/a%20b?sslmode=verify-full")
+                .unwrap();
+        assert_eq!(
+            ConnectionConfig::from_url(&config.clipboard_url("").unwrap()).unwrap(),
+            config
+        );
     }
 
     #[test]

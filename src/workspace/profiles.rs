@@ -110,11 +110,33 @@ pub(super) fn explorer_content(
     profile: &Profile,
     filter: &str,
     order: explorer::FilesOrder,
+    options: crate::sidebar::TreeFilters,
 ) -> explorer::ExplorerTree {
     let catalog = match &profile.catalog {
         CatalogState::Loaded(catalog, _) => Some(catalog),
         _ => None,
     };
+    let levels = profile.config.target().levels();
+    let restrict = options.connected_only && crate::sidebar::schema_row_is_a_database(levels);
+    let active = restrict.then(|| profile.active_database()).flatten();
+    let include = |name: &str| !restrict || database_is_open(profile, active.as_deref(), name);
+    if options.names_only {
+        let mut tree = explorer::ExplorerTree::default();
+        let mut builder = explorer::Builder::new(filter);
+        if let Some(catalog) = catalog
+            && crate::sidebar::schema_row_is_a_database(levels)
+        {
+            for (_, schema) in catalog.by_name() {
+                let id = explorer::schema_row(&schema.name);
+                if include(&schema.name) && builder.name_matches(&id, &schema.name) {
+                    tree.items
+                        .push(gpui_component::tree::TreeItem::new(id, schema.name.clone()));
+                }
+            }
+        }
+        tree.highlights = builder.into_highlights();
+        return tree;
+    }
     let mut explorer = explorer::shortcuts(
         &profile.shortcuts,
         catalog,
@@ -130,9 +152,14 @@ pub(super) fn explorer_content(
         order,
     ));
     if let Some(catalog) = catalog {
-        explorer.extend(build_explorer_tree(catalog, filter));
+        explorer.extend(explorer::tree_for_schemas(catalog, filter, include));
     }
     explorer
+}
+
+pub(super) fn database_is_open(profile: &Profile, active: Option<&str>, name: &str) -> bool {
+    matches!(profile.state, ProfileState::Connected(_))
+        && (active == Some(name) || matches!(profile.bound.get(name), Some(BoundSession::Open(_))))
 }
 
 /// What another database of `profile`'s server has got to, under `filter`:
@@ -642,6 +669,65 @@ impl Workspace {
         self.remember_profiles(cx);
         self.rebuild_connections(cx);
         self.profiles.len() - 1
+    }
+
+    pub(super) fn copy_connection_string(
+        &mut self,
+        index: usize,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.connection_copy = None;
+        let Some(profile) = self.profiles.get(index) else {
+            return;
+        };
+        let id = profile.id.clone();
+        let config = profile.config.clone();
+        let generation = profile.generation;
+        let was_active = window.is_window_active();
+        let read = {
+            let key = id.clone();
+            let needs_password = config.password().is_some() && config.password_command().is_none();
+            spawn_blocking(cx.background_executor(), move || {
+                if needs_password {
+                    store::password(&key)
+                } else {
+                    Ok(None)
+                }
+            })
+        };
+        // A later copy replaces this task. A changed profile must never receive
+        // the old password, even if it has kept the same name.
+        self.connection_copy = Some(cx.spawn_in(window, async move |workspace, cx| {
+            let password = read.await;
+            _ = workspace.update_in(cx, |workspace, window, cx| {
+                if (was_active && !window.is_window_active())
+                    || !workspace
+                        .profiles
+                        .iter()
+                        .any(|p| p.id == id && p.generation == generation && p.config == config)
+                {
+                    return;
+                }
+                let result = password
+                    .map_err(|_| "Could not read the saved password. Clipboard unchanged.")
+                    .and_then(|secret| {
+                        config.clipboard_url(
+                            secret
+                                .as_deref()
+                                .or_else(|| config.password())
+                                .unwrap_or_default(),
+                        )
+                    });
+                match result {
+                    Ok(url) => {
+                        cx.write_to_clipboard(gpui::ClipboardItem::new_string(url));
+                        workspace.note("Connection string copied to the clipboard.".into(), cx);
+                    }
+                    Err(error) => workspace.note(error.into(), cx),
+                }
+            });
+        }));
     }
 
     /// The Keychain is read in the background, as `begin_connect` does. A failed
@@ -3966,7 +4052,12 @@ impl Workspace {
             return;
         };
         let filter = profile.session.explorer_filter.read(cx).value();
-        let explorer = explorer_content(profile, &filter, self.settings.files_order);
+        let explorer = explorer_content(
+            profile,
+            &filter,
+            self.settings.files_order,
+            profile.session.tree_filters,
+        );
         let front = profile.front_row();
         let tree = profile.session.explorer_tree.clone();
         let (mut folds, selected) = match keep {

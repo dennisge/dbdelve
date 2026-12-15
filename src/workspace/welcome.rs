@@ -11,6 +11,7 @@ use super::*;
 use crate::import::Source;
 use crate::scroller::{SmoothScrollable, smooth_scoped};
 use crate::ui::{chord_for, keycaps, raised_card, search_field, status_dot};
+use gpui_component::menu::ContextMenuExt;
 
 use super::forms::{name_field, welcome_row};
 
@@ -623,6 +624,8 @@ impl Workspace {
             }
         };
         let add_from_row = add.clone();
+        let project = name.to_string();
+        let workspace = cx.entity().downgrade();
         welcome_row(("welcome-project", index), t)
             .group(format!("project-row-{index}"))
             .child(row_icon(t, icon::PROJECT))
@@ -668,6 +671,9 @@ impl Workspace {
             .when(held == 0, |row| {
                 row.on_click(move |_, window, cx| add_from_row(window, cx))
             })
+            .context_menu(move |menu, _, _| {
+                super::sidebar::project_menu(menu, &project, &workspace)
+            })
             .into_any_element()
     }
 
@@ -682,6 +688,8 @@ impl Workspace {
             ConnectionColor::swatch,
         );
         let open = !matches!(profile.state, ProfileState::Idle);
+        let id = profile.id.clone();
+        let workspace = cx.entity().downgrade();
         item(("welcome-connection", index))
             .debug_selector(move || format!("welcome-connection-{index}"))
             .w_full()
@@ -710,6 +718,7 @@ impl Workspace {
                     .children(open.then(|| status_dot(t, &profile.state))),
             )
             .on_click(cx.listener(move |workspace, _, _, cx| workspace.activate(index, cx)))
+            .context_menu(move |menu, _, _| super::sidebar::connection_menu(menu, &id, &workspace))
             .into_any_element()
     }
 

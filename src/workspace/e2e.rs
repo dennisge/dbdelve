@@ -2878,6 +2878,7 @@ fn a_tab_open_on_a_hidden_object_keeps_working_and_its_pin_draws_hidden_and_open
                     profile,
                     "",
                     crate::explorer::FilesOrder::Name,
+                    Default::default(),
                 );
                 let mut pins = content
                     .shortcuts
@@ -7036,10 +7037,9 @@ fn running_from_copy_json_returns_focus_to_the_query_editor(cx: &mut TestAppCont
             run_in_front(&workspace, cx, "select 'wren' as bird");
             click_selector(cx, "json-results");
             assert!(cx.debug_bounds("copy-json-results").is_some());
-            let (editor, results, json) = query_tab(&workspace, cx, |tab, _, _| {
+            let (editor, json) = query_tab(&workspace, cx, |tab, _, _| {
                 (
                     tab.editor.clone(),
-                    tab.shown().1.clone(),
                     tab.json_results.as_ref().unwrap().editor.clone(),
                 )
             });
@@ -7052,13 +7052,19 @@ fn running_from_copy_json_returns_focus_to_the_query_editor(cx: &mut TestAppCont
 
             let before = if copy_has_keyboard {
                 let button = cx.update(|window, cx| {
-                    let pane = results.focus_handle(cx);
-                    pane.focus(window, cx);
-                    // The pane starts with Table, JSON, then Copy JSON.
+                    let controls = workspace
+                        .read(cx)
+                        .profile()
+                        .unwrap()
+                        .session
+                        .json_focus
+                        .clone();
+                    controls.focus(window, cx);
+                    // The footer starts with Table, JSON, then Copy JSON.
                     for _ in 0..3 {
                         window.focus_next(cx);
                     }
-                    assert!(pane.contains_focused(window, cx));
+                    assert!(controls.contains_focused(window, cx));
                     assert!(!json.focus_handle(cx).is_focused(window));
                     window.focused(cx).unwrap()
                 });
@@ -27389,7 +27395,7 @@ fn draft_by_default(workspace: &Entity<Workspace>, cx: &mut VisualTestContext) {
     });
 }
 
-/// `BIRDS` with no rows: a table whose grid has nothing to draw until a row is added.
+/// `BIRDS` with no rows: only the column headers are visible.
 const EMPTY_BIRDS: &str = "create table birds (id integer primary key, name text not null);";
 
 /// In a Draft view Delete row is a mark on the selected rows: nothing is
@@ -28331,10 +28337,137 @@ fn an_updated_row_is_marked_on_the_gutter_and_unmarked_when_discarded(cx: &mut T
     });
 }
 
-/// A table with no rows shows its message and no grid; adding a row replaces the
-/// message with the grid, the ring on the new row, and the keyboard reaches it.
 #[gpui::test]
-fn an_empty_table_draws_its_grid_once_a_row_is_added(cx: &mut TestAppContext) {
+fn result_controls_share_the_footer_and_columns_can_be_toggled(cx: &mut TestAppContext) {
+    store::tests::with_home(|| {
+        let (workspace, cx) = launch_on_sqlite_holding(cx, EMPTY_BIRDS);
+        let id = open_own_table(&workspace, cx, "birds");
+        let grid = relation_grid(&workspace, cx, id);
+        let footer = cx.debug_bounds("status-bar").unwrap();
+        for name in ["table-results", "json-results", "columns"] {
+            assert!(footer.contains(&cx.debug_bounds(name).unwrap().center()));
+        }
+        click_selector(cx, "columns");
+        click_selector(cx, "column-option-1");
+        assert_eq!(
+            grid.read_with(cx, |table, _| table.delegate().hidden_columns()),
+            1
+        );
+        assert!(cx.debug_bounds("column-header-1").is_none());
+        click_selector(cx, "column-option-0");
+        assert!(cx.debug_bounds("column-header-0").is_none());
+        click_selector(cx, "column-option-1");
+        assert!(cx.debug_bounds("column-header-1").is_some());
+        click_selector(cx, "column-option-0");
+        click_selector(cx, "hide-all-columns");
+        assert_eq!(
+            grid.read_with(cx, |table, _| table.delegate().hidden_columns()),
+            2
+        );
+        assert!(cx.debug_bounds("column-header-1").is_none());
+        click_selector(cx, "column-option-1");
+        assert!(cx.debug_bounds("column-header-1").is_some());
+        click_selector(cx, "hide-all-columns");
+        click_selector(cx, "show-all-columns");
+        assert!(cx.debug_bounds("column-header-0").is_some());
+        press(cx, "escape");
+        click_selector(cx, "json-results");
+        assert!(cx.debug_bounds("json-result-pane").is_some());
+        assert!(cx.debug_bounds("columns").is_none());
+        click_selector(cx, "table-results");
+        assert!(cx.debug_bounds("columns").is_some());
+        quit(workspace, cx);
+    });
+}
+
+#[gpui::test]
+fn connection_shortcuts_target_the_clicked_profile_and_confirm_removal(cx: &mut TestAppContext) {
+    store::tests::with_home(|| {
+        let (workspace, cx) = two_connections(cx);
+        let b = connections_row(&workspace, cx, &connection_row("b")).unwrap();
+        pick_from_connections_menu(cx, b, 5);
+        settle(cx);
+        assert!(clipboard_text(cx).starts_with("sqlite://"));
+        assert_eq!(front_profile(&workspace, cx), "a");
+        pick_from_connections_menu(cx, b, 6);
+        settle(cx);
+        assert!(
+            palette_mode(&workspace, cx)
+                == Some(PaletteMode::Confirm(crate::palette::Target::Connection(1)))
+        );
+        press(cx, "escape");
+        let zoo = connections_row(&workspace, cx, &project_row("Zoo")).unwrap();
+        pick_from_connections_menu(cx, zoo, 1);
+        settle(cx);
+        assert!(
+            palette_mode(&workspace, cx)
+                == Some(PaletteMode::Confirm(crate::palette::Target::Project(0)))
+        );
+        press(cx, "escape");
+        workspace.read_with(cx, |workspace, _| {
+            assert_eq!(workspace.profiles.len(), 2);
+            assert_eq!(workspace.projects.len(), 1);
+        });
+        pick_from_connections_menu(cx, b, 4);
+        settle(cx);
+        workspace.read_with(cx, |workspace, _| {
+            assert_eq!(
+                workspace.form.as_ref().unwrap().project.as_deref(),
+                Some("Zoo")
+            );
+            assert_eq!(workspace.profiles.len(), 2);
+        });
+        quit(workspace, cx);
+    });
+}
+
+#[gpui::test]
+fn an_empty_select_keeps_headers_but_a_command_does_not(cx: &mut TestAppContext) {
+    store::tests::with_home(|| {
+        let (workspace, cx) = launch_on_sqlite_holding(cx, EMPTY_BIRDS);
+        run_in_front(&workspace, cx, "select id, name from birds where id = 42");
+        assert!(cx.debug_bounds("column-header-0").is_some());
+        assert!(cx.debug_bounds("column-header-1").is_some());
+        assert!(cx.debug_bounds("row-number-0").is_none());
+
+        run_in_front(
+            &workspace,
+            cx,
+            "update birds set name = 'owl' where id = 42",
+        );
+        assert!(cx.debug_bounds("column-header-0").is_none());
+        assert!(cx.debug_bounds("empty-results").is_some());
+        quit(workspace, cx);
+    });
+}
+
+#[gpui::test]
+fn a_filter_matching_no_rows_keeps_the_table_headers(cx: &mut TestAppContext) {
+    store::tests::with_home(|| {
+        let (workspace, cx) = launch_on_sqlite_holding(
+            cx,
+            "create table birds (id integer primary key); insert into birds values (1);",
+        );
+        let id = open_own_table(&workspace, cx, "birds");
+        assert!(cx.debug_bounds("row-number-0").is_some());
+        let input = workspace.update_in(cx, |workspace, window, cx| {
+            workspace.push_filter_row(id, window, cx);
+            let input = workspace.filter_rows_mut(id).unwrap()[0].value.clone();
+            input.update(cx, |input, cx| input.set_value("id = 2", window, cx));
+            input
+        });
+        workspace.update(cx, |workspace, cx| workspace.submit_filter(id, &input, cx));
+        settle(cx);
+        assert_eq!(state_kind(&workspace, cx), "complete");
+        assert!(cx.debug_bounds("column-header-0").is_some());
+        assert!(cx.debug_bounds("row-number-0").is_none());
+        quit(workspace, cx);
+    });
+}
+
+/// Adding a row keeps the headers and puts the ring on the new row.
+#[gpui::test]
+fn an_empty_table_keeps_headers_before_a_row_is_added(cx: &mut TestAppContext) {
     use crate::result_grid::NewValue;
 
     store::tests::with_home(|| {
@@ -28342,6 +28475,8 @@ fn an_empty_table_draws_its_grid_once_a_row_is_added(cx: &mut TestAppContext) {
         draft_by_default(&workspace, cx);
         let id = open_own_table(&workspace, cx, "birds");
         let grid = relation_grid(&workspace, cx, id);
+        assert!(cx.debug_bounds("column-header-0").is_some());
+        assert!(cx.debug_bounds("column-header-1").is_some());
         assert!(cx.debug_bounds("row-number-0").is_none());
 
         cx.dispatch_action(crate::actions::NewRow);
@@ -37311,6 +37446,126 @@ fn each_key_tree_tab_keeps_its_own_scroll(cx: &mut TestAppContext) {
         assert_eq!(first_scroll.offset().y, gpui::px(-200.0));
         assert_eq!(second_scroll.offset().y, gpui::px(-50.0));
 
+        quit(workspace, cx);
+    });
+}
+
+#[gpui::test]
+fn sidebar_switches_combine_and_restore_connections(cx: &mut TestAppContext) {
+    store::tests::with_home(|| {
+        let (workspace, cx) = two_connections(cx);
+        let a = connection_row("a");
+        let b = connection_row("b");
+        click_selector(cx, "connected-only");
+        assert!(connections_row(&workspace, cx, &a).is_some());
+        assert!(connections_row(&workspace, cx, &b).is_none());
+        assert!(connections_row(&workspace, cx, &project_row("Zoo")).is_none());
+        click_selector(cx, "database-names-only");
+        assert!(connections_row(&workspace, cx, &b).is_none());
+        click_selector(cx, "connected-only");
+        click_selector(cx, "database-names-only");
+        assert!(connections_row(&workspace, cx, &b).is_some());
+        quit(workspace, cx);
+    });
+}
+
+#[gpui::test]
+fn sidebar_switches_filter_database_names_without_connecting(cx: &mut TestAppContext) {
+    store::tests::with_home(|| {
+        let (workspace, cx) = duckdb_with_other_attached(cx);
+        let own = database_row("e2e", "e2e");
+        let other = database_row("e2e", "other");
+        click_selector(cx, "database-names-only");
+        assert!(connections_item(&workspace, cx, &own).unwrap().1.is_empty());
+        assert!(connections_row(&workspace, cx, &other).is_some());
+        click_selector(cx, "connected-only");
+        assert!(connections_row(&workspace, cx, &own).is_some());
+        assert!(connections_row(&workspace, cx, &other).is_none());
+        click_selector(cx, "connected-only");
+        filter_connections(&workspace, cx, "other");
+        assert!(connections_row(&workspace, cx, &other).is_some());
+        assert!(connections_row(&workspace, cx, &own).is_none());
+        workspace.read_with(cx, |workspace, _| {
+            assert!(workspace.profile().unwrap().bound.is_empty())
+        });
+        quit(workspace, cx);
+    });
+}
+
+#[gpui::test]
+fn sidebar_switches_limit_a_simple_database_catalog(cx: &mut TestAppContext) {
+    store::tests::with_home(|| {
+        let (workspace, cx) = launch_on_sqlite_holding(cx, EMPTY_BIRDS);
+        let id = as_mysql(&workspace, cx);
+        workspace.update(cx, |workspace, cx| {
+            let profile = workspace.profile_mut().unwrap();
+            let CatalogState::Loaded(catalog, _) = &mut profile.catalog else {
+                panic!("Expected a loaded catalog")
+            };
+            let mut other = catalog.schemas[0].clone();
+            other.name = "other".into();
+            catalog.schemas.push(other);
+            workspace.set_view_mode(ViewMode::Simple, cx);
+            workspace.refresh_query_library(&id, cx);
+        });
+        settle(cx);
+        let roots = |cx: &mut VisualTestContext| {
+            workspace.read_with(cx, |workspace, cx| {
+                let tree = workspace.profile().unwrap().session.explorer_tree.read(cx);
+                (0..)
+                    .map_while(|i| tree.entry(i))
+                    .filter(|row| row.depth() == 0)
+                    .map(|row| (row.item().label.to_string(), row.item().children.is_empty()))
+                    .collect::<Vec<_>>()
+            })
+        };
+        click_selector(cx, "database-names-only");
+        assert_eq!(roots(cx), [("main".into(), true), ("other".into(), true)]);
+        click_selector(cx, "connected-only");
+        assert_eq!(roots(cx), [("main".into(), true)]);
+        click_selector(cx, "database-names-only");
+        assert_eq!(roots(cx), [("main".into(), false)]);
+        click_selector(cx, "connected-only");
+        assert_eq!(roots(cx).len(), 2);
+        quit(workspace, cx);
+    });
+}
+
+#[gpui::test]
+fn column_picker_search_limits_a_wide_result_and_restores_it(cx: &mut TestAppContext) {
+    store::tests::with_home(|| {
+        let (workspace, cx) = launch_on_sqlite_holding(cx, EMPTY_BIRDS);
+        let columns = (0..200)
+            .map(|i| format!("1 AS field_{i}"))
+            .collect::<Vec<_>>()
+            .join(", ");
+        run_in_front(&workspace, cx, &format!("SELECT {columns}"));
+        click_selector(cx, "columns");
+        assert!(cx.debug_bounds("column-option-0").is_some());
+        assert!(cx.debug_bounds("column-option-199").is_none());
+        click_selector(cx, "column-search");
+        cx.simulate_input("199");
+        settle(cx);
+        assert!(cx.debug_bounds("column-option-199").is_some());
+        click_selector(cx, "only-matches");
+        let grid = workspace.read_with(cx, |workspace, _| {
+            workspace
+                .profile()
+                .unwrap()
+                .session
+                .active_results()
+                .unwrap()
+                .clone()
+        });
+        grid.read_with(cx, |table, _| {
+            assert_eq!(table.delegate().hidden_columns(), 199);
+            assert!(table.delegate().visible_columns()[199]);
+        });
+        click_selector(cx, "show-all-columns");
+        assert_eq!(
+            grid.read_with(cx, |table, _| table.delegate().hidden_columns()),
+            0
+        );
         quit(workspace, cx);
     });
 }
