@@ -188,6 +188,23 @@ fn launch_connections<'a>(
     settings: &str,
     profiles: &str,
 ) -> (Entity<Workspace>, &'a mut VisualTestContext) {
+    seed_connections(schema, settings, profiles);
+    launch_with_all_connections(cx)
+}
+
+// Tree tests that browse idle profiles and unopened databases need the full list.
+fn launch_with_all_connections(
+    cx: &mut TestAppContext,
+) -> (Entity<Workspace>, &mut VisualTestContext) {
+    let (workspace, cx) = launch(cx);
+    workspace.update(cx, |workspace, cx| {
+        workspace.connections.options.connected_only = false;
+        workspace.rebuild_connections(cx);
+    });
+    (workspace, cx)
+}
+
+fn seed_connections(schema: &str, settings: &str, profiles: &str) {
     let directory = store::dbdelve_directory().expect("the test home has a data directory");
     std::fs::create_dir_all(&directory).expect("the data directory must be creatable");
     let database = directory.join("e2e.db");
@@ -208,7 +225,6 @@ fn launch_connections<'a>(
             .replace("DB_PATH", &format!("{:?}", database.display().to_string())),
     )
     .expect("profiles.toml must be writable");
-    launch(cx)
 }
 
 /// One SQLite profile as `profiles.toml` spells it. `extra` is more scalar
@@ -4178,7 +4194,7 @@ fn launch_duckdb_seeded<'a>(
         ),
     )
     .expect("profiles.toml must be writable");
-    let (workspace, cx) = launch(cx);
+    let (workspace, cx) = launch_with_all_connections(cx);
     cx.executor().allow_parking();
     // Tall enough to draw every row, which a click needs.
     cx.simulate_resize(gpui::size(gpui::px(1024.), gpui::px(900.)));
@@ -38688,6 +38704,8 @@ fn folds_and_the_selection_in_the_connections_tree_come_back_after_a_relaunch(
             (vec![birds, flocks.clone()], Some(flocks)),
             "the rows that were selected are, and the last is the tree's own"
         );
+        assert!(connections_row(&workspace, cx, &connection_row("b")).is_none());
+        click_selector(cx, "connected-only");
         assert!(
             !connections_row_open(&workspace, cx, &connection_row("b")),
             "an idle connection stays folded whatever was stored"
@@ -66568,6 +66586,30 @@ fn benchmark_full_board(cx: &mut TestAppContext) {
                 assert!(workspace.read_with(cx, |w, _| w.board().is_none()));
             }
         }
+        quit(workspace, cx);
+    });
+}
+
+#[gpui::test]
+fn sidebar_shows_only_connected_profiles_by_default(cx: &mut TestAppContext) {
+    store::tests::with_home(|| {
+        crate::IGNORE_ENVIRONMENT.set(true);
+        seed_connections(
+            "",
+            "view_mode = \"complex\"",
+            &format!(
+                "{}{}",
+                sqlite_profile("a", "Birds", ""),
+                sqlite_profile("b", "Flocks", "")
+            ),
+        );
+        let (workspace, cx) = launch(cx);
+        settle(cx);
+        assert!(connections_row(&workspace, cx, &connection_row("a")).is_some());
+        assert!(connections_row(&workspace, cx, &connection_row("b")).is_none());
+        click_selector(cx, "connected-only");
+        assert!(connections_row(&workspace, cx, &connection_row("b")).is_some());
+        assert_eq!(profile_state(&workspace, cx, "b"), "idle");
         quit(workspace, cx);
     });
 }
