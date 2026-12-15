@@ -3146,6 +3146,7 @@ fn render_result_body(
         let said = tab.messages();
         render_messages(&said, None, "run-messages", scope, cx)
     });
+    let mut show_headers = false;
     let message = match query {
         _ if run_messages.is_some() => run_messages,
         QueryState::Idle => idle.map(centered),
@@ -3168,6 +3169,16 @@ fn render_result_body(
                 cx,
             ))
         }
+        QueryState::Complete { .. } if {
+            let grid = results.read(cx).delegate();
+            !grid.columns().is_empty() && grid.hidden_columns() == grid.columns().len()
+        } => {
+            let table = results.clone();
+            Some(centered(button("choose-hidden-columns", "All columns hidden · Choose Columns…", Tone::Quiet, Control::Compact, t)
+            .debug_selector(|| "choose-hidden-columns".into())
+            .on_click(move |_,_,cx| table.update(cx, |table,cx| {table.delegate_mut().column_picker_open=true;cx.notify();}))
+            .into_any_element()))
+        }
         // A restored snapshot written before it kept a row count is `Complete`
         // over zero rows it can nonetheless show, so the count alone cannot
         // decide this.
@@ -3177,6 +3188,7 @@ fn render_result_body(
             messages,
             ..
         } if *rows == 0 && !has_rows => {
+ show_headers = !results.read(cx).delegate().result().columns.is_empty();
             let cancelled =
                 results.read(cx).delegate().result().stopped == Some(db::Stopped::Cancelled);
             let line = quiet_line(empty_outcome(cancelled, *rows_affected));
@@ -3218,6 +3230,9 @@ fn render_result_body(
     // column sits in the same rhythm as its values. The library's table sets
     // no family of its own, so this is where the cells and their headings get
     // theirs.
+    let row_height = px(layout::grid(
+        gpui_component::Size::Medium.table_row_height().into(),
+    ));
     let grid = div()
         .size_full()
         .flex()
@@ -3307,6 +3322,24 @@ fn render_result_body(
         .into_any_element();
 
     let content = match message {
+        Some(message) if show_headers => div()
+            .relative()
+            .size_full()
+            .min_w_0()
+            .min_h_0()
+            .child(grid)
+            .child(
+                div()
+                    .absolute()
+                    .top(row_height)
+                    .bottom_0()
+                    .left_0()
+                    .right_0()
+                    .overflow_hidden()
+                    .debug_selector(|| "empty-results".into())
+                    .child(message),
+            )
+            .into_any_element(),
         // Holding the grid's handle in its place: a table opened empty was
         // given the keyboard as it opened, and a handle no element tracks
         // leaves the window with no dispatch path at all. Its context too, or
@@ -3372,7 +3405,10 @@ fn render_result_body(
             .and_then(|panel| render_row_inspector(results, folded, edit, panel, scope, cx))
             .map(|panel| (panel, folded)),
     };
-    let body = div().size_full().flex().min_h_0();
+    let body = div().size_full().flex().min_h_0().relative()
+        .when(results.read(cx).delegate().column_picker_open, |body| {
+            body.child(div().absolute().top_0().left_0().child(column_picker(results,t)))
+        });
     match panel {
         None => body.child(content),
         // Folded, the panel keeps a strip of the edge rather than
@@ -4928,6 +4964,200 @@ pub(crate) fn render_hidden_columns(
         }))
         .into_any_element()
     })
+}
+
+fn column_picker(
+    results: &Entity<TableState<ResultGrid>>,
+    t: Theme,
+) -> impl IntoElement {
+    let results = results.clone();
+    let target = results.clone();
+    gpui_component::popover::Popover::new(("column-picker", results.entity_id()))
+        .anchor(gpui::Anchor::TopLeft)
+        .open(true)
+        .on_open_change(move |open,_,cx| {
+            target.update(cx, |table,cx| {
+                table.delegate_mut().column_picker_open = *open;
+                cx.notify();
+            });
+        })
+        .content(move |_, window, cx| {
+            let search = window.use_keyed_state("column-search", cx, |window, cx| {
+                let input = InputState::new(window, cx).placeholder("Find columns");
+                input.focus(window, cx);
+                input
+            });
+            let query = search.read(cx).value().trim().to_lowercase();
+            let grid = results.read(cx).delegate();
+            let total = grid.columns().len();
+            let visible = total - grid.hidden_columns();
+            let selection = grid.visible_columns();
+            let matches = (!query.is_empty()).then(|| {
+                grid.columns()
+                    .iter()
+                    .enumerate()
+                    .filter_map(|(index, column)| {
+                        column.name.to_lowercase().contains(&query).then_some(index)
+                    })
+                    .collect::<Vec<_>>()
+            });
+            let count = matches.as_ref().map_or(total, Vec::len);
+            let row_height = layout::chrome(28.);
+            let rows_table = results.clone();
+            let matches = matches.map(Rc::new);
+            let indices = matches.clone();
+            let rows = gpui::uniform_list(
+                "column-options",
+                count,
+                cx.processor(move |_, range: std::ops::Range<usize>, _, cx| {
+                    let grid = rows_table.read(cx).delegate();
+                    range
+                        .filter_map(|position| {
+                            let index = indices.as_ref().map_or(position, |rows| rows[position]);
+                            let column = grid.columns().get(index)?;
+                            let checked = selection[index];
+                            let table = rows_table.clone();
+                            Some(
+                                div()
+                                    .id(("column-option", index))
+                                    .debug_selector(move || format!("column-option-{index}"))
+                                    .flex()
+                                    .items_center()
+                                    .gap(px(layout::SPACE_SM))
+                                    .h(px(row_height))
+                                    .px(px(layout::SPACE_SM))
+                                    .rounded_md()
+                                    .child(
+                                        div()
+                                            .w(px(layout::chrome(layout::ICON_SIZE)))
+                                            .children(checked.then(|| row_icon(t, icon::CHECK))),
+                                    )
+                                    .child(
+                                        div()
+                                            .min_w_0()
+                                            .flex_1()
+                                            .truncate()
+                                            .child(column.name.clone()),
+                                    )
+                                    .when_some(column.data_type.clone(), |row, kind| {
+                                        row.child(
+                                            div()
+                                                .max_w(px(layout::chrome(104.)))
+                                                .truncate()
+                                                .text_color(t.text_muted)
+                                                .child(kind),
+                                        )
+                                    })
+                                    .cursor_pointer()
+                                    .hover(|style| style.bg(t.element_hover))
+                                    .on_click(cx.listener(move |_, _, _, cx| {
+                                        table.update(cx, |table, cx| {
+                                            let grid = table.delegate_mut();
+                                            if checked && visible == 1 {
+                                                grid.hide_all_columns();
+                                                table.clear_selection(cx);
+                                            } else if checked {
+                                                grid.hide_column(index);
+                                            } else {
+                                                grid.show_column(index);
+                                            }
+                                            result_grid::relaid(table, cx);
+                                            cx.notify();
+                                        });
+                                        cx.notify();
+                                    })),
+                            )
+                        })
+                        .collect::<Vec<_>>()
+                }),
+            )
+            .w_full()
+            .h(px(row_height * count.min(10) as f32));
+            div()
+                .w(px(layout::chrome(310.)))
+                .flex()
+                .flex_col()
+                .gap(px(layout::SPACE_XS))
+                .text_size(px(layout::chrome(layout::TEXT_SM)))
+                .text_color(t.text)
+                .child(
+                    div()
+                        .debug_selector(|| "column-search".into())
+                        .child(Input::new(&search).cleanable(true).w_full()),
+                )
+                .child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .justify_between()
+                        .child(format!("{visible} of {total} visible"))
+                        .child(
+                            div().flex().items_center().children(
+                                [
+                                    ("show-all-columns", "Show All", true),
+                                    ("hide-all-columns", "Hide All", false),
+                                ]
+                                .map(|(id, label, show)| {
+                                    let table = results.clone();
+                                    button(id, label, Tone::Quiet, Control::Compact, t)
+                                        .debug_selector(move || id.into())
+                                        .disabled(if show {
+                                            visible == total
+                                        } else {
+                                            visible == 0
+                                        })
+                                        .on_click(cx.listener(move |_, _, _, cx| {
+                                            table.update(cx, |table, cx| {
+                                                if show {
+                                                    table.delegate_mut().show_all_columns();
+                                                } else {
+                                                    table.delegate_mut().hide_all_columns();
+                                                    table.clear_selection(cx);
+                                                }
+                                                result_grid::relaid(table, cx);
+                                                cx.notify();
+                                            });
+                                            cx.notify();
+                                        }))
+                                }),
+                            ),
+                        ),
+                )
+                .when_some(matches, |panel, indices| {
+                    let table = results.clone();
+                    panel.child(
+                        div()
+                            .flex()
+                            .items_center()
+                            .justify_between()
+                            .child(format!("{count} matching"))
+                            .child(
+                                button(
+                                    "only-matches",
+                                    "Show Only Matches",
+                                    Tone::Quiet,
+                                    Control::Compact,
+                                    t,
+                                )
+                                .debug_selector(|| "only-matches".into())
+                                .disabled(count == 0)
+                                .on_click(cx.listener(
+                                    move |_, _, _, cx| {
+                                        table.update(cx, |table, cx| {
+                                            table.delegate_mut().show_only_columns(&indices);
+                                            table.clear_selection(cx);
+                                            result_grid::relaid(table, cx);
+                                            cx.notify();
+                                        });
+                                        cx.notify();
+                                    },
+                                )),
+                            ),
+                    )
+                })
+                .when(count == 0, |list| list.child("No matching columns"))
+                .when(count > 0, |list| list.child(rows))
+        })
 }
 
 /// Whether the view in front is sorted in memory, on any grid with columns to

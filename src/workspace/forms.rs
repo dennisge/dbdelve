@@ -6754,7 +6754,37 @@ impl Workspace {
             )
         });
         let shared_files = profile.agent_files().count() + profile.absent_files().count();
+        let filters = profile.session.tree_filters;
         let message = match &profile.catalog {
+            CatalogState::Loaded(..)
+                if filters.names_only
+                    && !crate::sidebar::schema_row_is_a_database(
+                        profile.config.target().levels(),
+                    ) =>
+            {
+                let filter = profile.session.explorer_filter.read(cx).value();
+                let database = profile.active_database();
+                let mut builder = crate::explorer::Builder::new(&filter);
+                let named = builder.name_matches("", &profile.name);
+                let matched = database
+                    .as_deref()
+                    .is_some_and(|name| builder.name_matches("", name));
+                (named || matched).then(|| {
+                    (
+                        match database {
+                            Some(name) => format!("{} / {name}", profile.name),
+                            None => profile.name.clone(),
+                        },
+                        t.text,
+                    )
+                })
+            }
+            CatalogState::Loaded(..)
+                if filters.connected_only
+                    && profile.session.explorer_tree.read(cx).entry(0).is_none() =>
+            {
+                Some(("No connected databases match.".to_string(), t.text_muted))
+            }
             CatalogState::Loading => Some(("Loading database objects…".to_string(), t.text_muted)),
             CatalogState::Failed(message) => Some((message.clone(), t.danger)),
             // Their tables are on the agents' own connection, so without this
@@ -7213,12 +7243,69 @@ impl Workspace {
                     "Filter queries and objects",
                     t,
                 )
-                .when(lists_schemas, |row| {
+                .child(self.render_tree_filters(Some(profile), t, cx))
+.when(lists_schemas && !profile.session.tree_filters.names_only, |row| {
                     row.child(self.render_fold_schemas(true, t))
                         .child(self.render_fold_schemas(false, t))
                 }),
             )
             .child(div().flex_1().min_h_0().child(content))
+    }
+
+    pub(super) fn render_tree_filters(
+        &self,
+        profile: Option<&Profile>,
+        t: Theme,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement {
+        let simple = profile.is_some();
+        let options = profile.map_or(self.connections.options, |profile| {
+            profile.session.tree_filters
+        });
+        div().flex().flex_shrink_0().items_center().children(
+            [
+                (
+                    "connected-only",
+                    icon::LINK,
+                    "Only show active connections and connected databases",
+                    options.connected_only,
+                ),
+                (
+                    "database-names-only",
+                    icon::DATABASE,
+                    "Show connection and database names only",
+                    options.names_only,
+                ),
+            ]
+            .map(|(id, glyph, label, selected)| {
+                let tone = if selected { Tone::Primary } else { Tone::Quiet };
+                icon_button(id, glyph, tone, Control::Inline, t)
+                    .debug_selector(move || id.into())
+                    .accessibility_label(label)
+                    .tooltip(label)
+                    .on_click(cx.listener(move |workspace, _, _, cx| {
+                        let toggle = |options: &mut crate::sidebar::TreeFilters| {
+                            let value = if id == "connected-only" {
+                                &mut options.connected_only
+                            } else {
+                                &mut options.names_only
+                            };
+                            *value = !*value;
+                        };
+                        if simple {
+                            if let Some(profile) = workspace.profile_mut() {
+                                toggle(&mut profile.session.tree_filters);
+                                let id = profile.id.clone();
+                                workspace.refresh_query_library(&id, cx);
+                            }
+                        } else {
+                            toggle(&mut workspace.connections.options);
+                            workspace.rebuild_connections(cx);
+                        }
+                        cx.notify();
+                    }))
+            }),
+        )
     }
 
     /// Dispatches what a bound shortcut does, so the two cannot come apart.

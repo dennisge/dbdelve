@@ -1635,6 +1635,7 @@ pub(crate) struct Session {
     /// database's columns.
     pub(crate) completions: Option<Rc<completion::SchemaCompletions>>,
     pub(crate) explorer_filter: Entity<InputState>,
+    pub(crate) tree_filters: crate::sidebar::TreeFilters,
     pub(crate) explorer_tree: Entity<TreeState>,
     pub(crate) explorer_leaves: Arc<HashMap<String, ExplorerLeaf>>,
     /// The matched characters of each row's name, by tree item id, as
@@ -2364,6 +2365,7 @@ impl Session {
             completion_columns: completion::ColumnCaches::default(),
             completions: None,
             explorer_filter,
+            tree_filters: Default::default(),
             explorer_tree,
             explorer_leaves: Arc::new(HashMap::new()),
             explorer_highlights: Arc::new(HashMap::new()),
