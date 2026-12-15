@@ -368,6 +368,16 @@ impl Builder {
 }
 
 pub fn tree(catalog: &Catalog, filter: &str) -> ExplorerTree {
+    tree_for_schemas(catalog, filter, |_| true)
+}
+
+/// Skip excluded schemas before building their objects. Keep catalog indices
+/// intact so opening a filtered row still resolves the original object.
+pub(crate) fn tree_for_schemas(
+    catalog: &Catalog,
+    filter: &str,
+    include: impl Fn(&str) -> bool,
+) -> ExplorerTree {
     let mut builder = Builder::new(filter);
     let mut tables_left_out = HashMap::new();
     let mut category_sizes = HashMap::new();
@@ -375,6 +385,7 @@ pub fn tree(catalog: &Catalog, filter: &str) -> ExplorerTree {
     let items = catalog
         .by_name()
         .into_iter()
+        .filter(|(_, schema)| include(&schema.name))
         .filter_map(|(schema_index, schema)| {
             let id = schema_row(&schema.name);
             let schema_matches = builder.name_matches(&id, &schema.name);
@@ -2416,6 +2427,19 @@ mod tests {
         );
 
         assert!(tree(&catalog(), "").highlights.is_empty());
+    }
+
+    #[test]
+    fn scoped_tree_skips_excluded_leaves_and_keeps_original_indices() {
+        let catalog = catalog();
+        let scoped = tree_for_schemas(&catalog, "", |name| name == "public");
+        assert_eq!(scoped.items.len(), 1);
+        assert_eq!(scoped.leaves, tree(&catalog, "public").leaves);
+        assert!(
+            tree_for_schemas(&catalog, "events", |name| name == "public")
+                .items
+                .is_empty()
+        );
     }
 
     #[test]

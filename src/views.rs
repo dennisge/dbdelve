@@ -1159,7 +1159,6 @@ fn render_object(
         .flex()
         .items_center()
         .gap(px(layout::SPACE_SM))
-        .children(result_view_tabs(&profile.session, cx))
         .child(relation_controls(
             false,
             takes_inserts,
@@ -1780,41 +1779,29 @@ fn render_results(
     cx: &mut Context<Workspace>,
 ) -> AnyElement {
     let t = *theme(cx);
-    let grid = results.read(cx).delegate();
     let shown = session.shown_view(cx);
-    // The switch between the views sits on the bar above (`result_view_tabs`).
-    let (json, map) = match shown {
-        ResultView::Json if let Some(json) = session.json_results() => {
-            // Explain leaves Data in the grid but takes over its status line.
-            let result = grid.result();
-            let capped =
-                result.capped_from.is_some() || result.stopped == Some(db::Stopped::AtLimit);
-            let controls = control_row()
-                .border_b_1()
-                .border_color(t.border)
-                .child(div().flex_1())
-                .when(
-                    matches!(query, QueryState::Explained { .. }) && capped,
-                    |bar| {
-                        bar.child(
-                            div()
-                                .text_color(t.text_faint)
-                                .debug_selector(|| "json-row-limit".into())
-                                .child("Row limit reached"),
-                        )
-                    },
-                );
-            let json = (
+    let json = match shown {
+        ResultView::Json => session.json_results().map(|json| {
+            (
                 json.pane.clone(),
-                render_json_results(results, json, controls, window, cx),
-            );
-            (Some(json), None)
-        }
-        ResultView::Map => {
-            let (_, pane) = crate::workspace::render_result_map(session, results, t, cx);
-            (None, Some(pane.into_any_element()))
-        }
-        _ => (None, None),
+                render_json_results(results, json, window, cx),
+            )
+        }),
+        _ => None,
+    };
+    let (tools, map) = if shown == ResultView::Map {
+        let (chrome, pane) = crate::workspace::render_result_map(session, results, t, cx);
+        (
+            Some(
+                control_row()
+                    .border_b_1()
+                    .border_color(t.border)
+                    .child(chrome),
+            ),
+            Some(pane.into_any_element()),
+        )
+    } else {
+        (None, None)
     };
     let pane = div().flex_1().min_h_0();
     let pane = match json {
@@ -1846,55 +1833,9 @@ fn render_results(
         .flex()
         .flex_col()
         .children(query_tab.and_then(|tab| result_switcher(tab, cx)))
+        .children(tools)
         .child(pane)
         .into_any_element()
-}
-
-/// The Table / JSON / Map switch for the result in front, on the bar above
-/// the pane rather than over the rows, which it pushed down as it appeared.
-/// The map takes no keys, so the switch holds the keyboard for it, with the
-/// map's own controls beside it.
-fn result_view_tabs(session: &Session, cx: &mut Context<Workspace>) -> Option<AnyElement> {
-    if !session.offers_result_views(cx) {
-        return None;
-    }
-    let t = *theme(cx);
-    let shown = session.shown_view(cx);
-    let tabs = ResultView::ALL
-        .into_iter()
-        .filter(|view| session.offers(*view, cx))
-        .map(|view| {
-            let blocked = session.view_blocked(view, cx);
-            let selector = format!("{}-results", view.label().to_lowercase());
-            choice_button(selector.clone(), view.label(), shown == view, t, cx)
-                .accessibility_label(format!("Show results {}", view.phrase()))
-                .debug_selector(move || selector)
-                .disabled(blocked.is_some())
-                .when_some(blocked, |button, why| button.tooltip(why))
-                .on_click(cx.listener(move |workspace, _, window, cx| {
-                    workspace.set_result_view(view, window, cx);
-                }))
-        })
-        .collect::<Vec<_>>();
-    // ponytail: the map's column picker shares the bar, which neither wraps
-    // nor clips, so several long geometry column names in a narrow window
-    // push the bar's right end off screen. A menu in place of the buttons
-    // past two columns is the upgrade.
-    let chrome = (shown == ResultView::Map)
-        .then(|| session.active_results())
-        .flatten()
-        .map(|results| crate::workspace::render_result_map(session, results, t, cx).0);
-    Some(
-        div()
-            .flex_shrink_0()
-            .flex()
-            .items_center()
-            .gap(px(layout::SPACE_SM))
-            .track_focus(&session.view_focus)
-            .children(tabs)
-            .children(chrome)
-            .into_any_element(),
-    )
 }
 
 pub(crate) struct JsonResults {
@@ -2119,7 +2060,6 @@ impl JsonResults {
 fn render_json_results(
     results: &Entity<TableState<ResultGrid>>,
     json: &JsonResults,
-    controls: Div,
     window: &mut Window,
     cx: &mut Context<Workspace>,
 ) -> AnyElement {
@@ -2182,8 +2122,6 @@ fn render_json_results(
         )),
         Some(_) => None,
     };
-    let editor = json.editor.downgrade();
-    let copied = results.downgrade();
     div()
         .size_full()
         .min_h_0()
@@ -2193,63 +2131,6 @@ fn render_json_results(
         // focus in the current result.
         .track_focus(&results.focus_handle(cx))
         .debug_selector(|| "json-result-pane".into())
-        .child(
-            controls.child(
-                button(
-                    "copy-json-results",
-                    "Copy JSON",
-                    Tone::Quiet,
-                    Control::Compact,
-                    t,
-                )
-                .accessibility_label("Copy JSON")
-                .debug_selector(|| "copy-json-results".into())
-                .on_click(move |_, window, cx| {
-                    // The editor holds a preview, so the array is written
-                    // again from the grid, whole and off the main thread.
-                    let Some(results) = copied.upgrade() else {
-                        return;
-                    };
-                    let grid = results.read(cx).delegate();
-                    let clicked_in = window.window_handle();
-                    let asked = (
-                        clicked_in.window_id(),
-                        results.entity_id(),
-                        grid.fetched_revision(),
-                    );
-                    let rows = grid.json_snapshot();
-                    if let Some(click) = cx.default_global::<JsonCopy>().ask(asked) {
-                        let clicks = Arc::clone(&cx.global::<JsonCopy>().clicks);
-                        let all = cx.background_executor().spawn(async move {
-                            rows.all_while(|| clicks.load(Ordering::Relaxed) == click)
-                        });
-                        let was_active = window.is_window_active();
-                        let writing = cx.spawn(async move |cx| {
-                            let Some(all) = all.await else { return };
-                            cx.update(|cx| {
-                                // Landing after the user has moved to another
-                                // window or app, it would overwrite whatever
-                                // they copied there since. Asked rather than
-                                // read off the clipboard, which can be anything
-                                // of any size.
-                                let active = clicked_in
-                                    .update(cx, |_, window, _| window.is_window_active())
-                                    .unwrap_or(false);
-                                let moved = (was_active && !active)
-                                    || cx.active_window().is_some_and(|front| front != clicked_in);
-                                if cx.global_mut::<JsonCopy>().finish(click) && !moved {
-                                    cx.write_to_clipboard(ClipboardItem::new_string(all));
-                                }
-                            });
-                        });
-                        cx.global_mut::<JsonCopy>().writing = Some(writing);
-                    }
-                    if let Some(editor) = editor.upgrade() {
-                        editor.focus_handle(cx).focus(window, cx);
-                    }
-                }),
-            ),
-        )
         .children(warning.map(|text| {
             div()
                 .flex_shrink_0()
@@ -2409,6 +2290,7 @@ fn render_result_body(
         let said = tab.messages();
         render_messages(&said, None, "run-messages", scope, cx)
     });
+    let mut show_headers = false;
     let message = match query {
         _ if run_messages.is_some() => run_messages,
         QueryState::Idle if query_tab.is_some() => Some(centered(
@@ -2437,6 +2319,17 @@ fn render_result_body(
                 cx,
             ))
         }
+        QueryState::Complete { .. }
+            if {
+                let grid = results.read(cx).delegate();
+                !grid.columns().is_empty() && grid.hidden_columns() == grid.columns().len()
+            } =>
+        {
+            Some(centered(
+                quiet_line("All columns hidden. Choose Columns to show them.".into())
+                    .into_any_element(),
+            ))
+        }
         // A restored snapshot written before it kept a row count is `Complete`
         // over zero rows it can nonetheless show, so the count alone cannot
         // decide this.
@@ -2446,6 +2339,9 @@ fn render_result_body(
             messages,
             ..
         } if *rows == 0 && !has_rows => {
+            // An empty SELECT still describes its columns. A command can
+            // report the same count without returning a result set.
+            show_headers = !results.read(cx).delegate().result().columns.is_empty();
             let line = quiet_line(match rows_affected {
                 Some(rows) => format!("Query completed. Server row count: {rows}."),
                 None => "Query completed.".into(),
@@ -2486,6 +2382,9 @@ fn render_result_body(
     // column sits in the same rhythm as its values. The library's table sets
     // no family of its own, so this is where the cells and their headings get
     // theirs.
+    let row_height = px(layout::grid(
+        gpui_component::Size::Medium.table_row_height().into(),
+    ));
     let grid = div()
         .size_full()
         .flex()
@@ -2559,9 +2458,7 @@ fn render_result_body(
                         .focus_ring(false)
                         .bordered(false)
                         .stripe(false)
-                        .with_size(gpui_component::Size::Size(px(layout::grid(
-                            gpui_component::Size::Medium.table_row_height().into(),
-                        )))),
+                        .with_size(gpui_component::Size::Size(row_height)),
                 )
                 .on_prepaint({
                     let (results, rows_scroll) = (results.clone(), rows_scroll.clone());
@@ -2575,6 +2472,24 @@ fn render_result_body(
         .into_any_element();
 
     let content = match message {
+        Some(message) if show_headers => div()
+            .relative()
+            .size_full()
+            .min_w_0()
+            .min_h_0()
+            .child(grid)
+            .child(
+                div()
+                    .absolute()
+                    .top(row_height)
+                    .bottom_0()
+                    .left_0()
+                    .right_0()
+                    .overflow_hidden()
+                    .debug_selector(|| "empty-results".into())
+                    .child(message),
+            )
+            .into_any_element(),
         // Holding the grid's handle in its place: a table opened empty was
         // given the keyboard as it opened, and a handle no element tracks
         // leaves the window with no dispatch path at all. Its context too, or
@@ -4035,35 +3950,338 @@ pub(crate) fn render_paging(
     })
 }
 
-/// How many of the grid's columns are hidden, and the way to get them back.
-/// `None` while every column is drawn.
-pub(crate) fn render_hidden_columns(
+/// Keep the result controls beside the page size, even for an empty result.
+pub(crate) fn result_controls(
     profile: &Profile,
     cx: &mut Context<Workspace>,
 ) -> Option<AnyElement> {
-    let hidden = profile
-        .session
-        .active_results()?
-        .read(cx)
-        .delegate()
-        .hidden_columns();
-    (hidden > 0).then(|| {
-        let t = *theme(cx);
-        button(
-            "show-hidden-columns",
-            format!(
-                "{hidden} hidden {} · Show",
-                if hidden == 1 { "column" } else { "columns" }
-            ),
-            Tone::Quiet,
-            Control::Compact,
-            t,
+    let session = &profile.session;
+    if !session.offers_result_views(cx) {
+        return None;
+    }
+    let results = session.active_results()?;
+    let t = *theme(cx);
+    let shown = session.shown_view(cx);
+    let bar = div()
+        .flex()
+        .items_center()
+        .gap(px(layout::SPACE_XS))
+        .children(
+            ResultView::ALL
+                .into_iter()
+                .filter(|view| session.offers(*view, cx))
+                .map(|view| {
+                    let blocked = session.view_blocked(view, cx);
+                    let selector = format!("{}-results", view.label().to_lowercase());
+                    choice_button(selector.clone(), view.label(), shown == view, t, cx)
+                        .accessibility_label(format!("Show results {}", view.phrase()))
+                        .debug_selector(move || selector)
+                        .disabled(blocked.is_some())
+                        .when_some(blocked, |button, why| button.tooltip(why))
+                        .on_click(cx.listener(move |workspace, _, window, cx| {
+                            workspace.set_result_view(view, window, cx);
+                        }))
+                }),
         )
-        .on_click(cx.listener(|workspace, _: &ClickEvent, window, cx| {
-            workspace.show_all_columns(&crate::ShowAllColumns, window, cx);
-        }))
-        .into_any_element()
+        .flex_shrink_0()
+        .track_focus(&session.view_focus);
+    Some(
+        match shown {
+            ResultView::Json => {
+                let json = session.json_results()?;
+                let result = results.read(cx).delegate().result();
+                let capped =
+                    result.capped_from.is_some() || result.stopped == Some(db::Stopped::AtLimit);
+                bar.when(
+                    matches!(session.active_query(), Some(QueryState::Explained { .. })) && capped,
+                    |bar| {
+                        bar.child(
+                            div()
+                                .text_color(t.text_faint)
+                                .debug_selector(|| "json-row-limit".into())
+                                .child("Row limit reached"),
+                        )
+                    },
+                )
+                .child(copy_json_button(results, json, t))
+            }
+            ResultView::Map => bar,
+            ResultView::Table => {
+                bar.when(!results.read(cx).delegate().columns().is_empty(), |bar| {
+                    bar.child(column_picker(
+                        results,
+                        t,
+                        session.view_blocked(ResultView::Json, cx).is_some(),
+                    ))
+                })
+            }
+        }
+        .into_any_element(),
+    )
+}
+
+fn copy_json_button(
+    results: &Entity<TableState<ResultGrid>>,
+    json: &JsonResults,
+    t: Theme,
+) -> Button {
+    let editor = json.editor.downgrade();
+    let copied = results.downgrade();
+    button(
+        "copy-json-results",
+        "Copy JSON",
+        Tone::Quiet,
+        Control::Compact,
+        t,
+    )
+    .accessibility_label("Copy JSON")
+    .debug_selector(|| "copy-json-results".into())
+    .on_click(move |_, window, cx| {
+        // The editor holds a preview, so the array is written
+        // again from the grid, whole and off the main thread.
+        let Some(results) = copied.upgrade() else {
+            return;
+        };
+        let grid = results.read(cx).delegate();
+        let clicked_in = window.window_handle();
+        let asked = (
+            clicked_in.window_id(),
+            results.entity_id(),
+            grid.fetched_revision(),
+        );
+        let rows = grid.json_snapshot();
+        if let Some(click) = cx.default_global::<JsonCopy>().ask(asked) {
+            let clicks = Arc::clone(&cx.global::<JsonCopy>().clicks);
+            let all = cx
+                .background_executor()
+                .spawn(async move { rows.all_while(|| clicks.load(Ordering::Relaxed) == click) });
+            let was_active = window.is_window_active();
+            let writing = cx.spawn(async move |cx| {
+                let Some(all) = all.await else { return };
+                cx.update(|cx| {
+                    // Landing after the user has moved to another
+                    // window or app, it would overwrite whatever
+                    // they copied there since. Asked rather than
+                    // read off the clipboard, which can be anything
+                    // of any size.
+                    let active = clicked_in
+                        .update(cx, |_, window, _| window.is_window_active())
+                        .unwrap_or(false);
+                    let moved = (was_active && !active)
+                        || cx.active_window().is_some_and(|front| front != clicked_in);
+                    if cx.global_mut::<JsonCopy>().finish(click) && !moved {
+                        cx.write_to_clipboard(ClipboardItem::new_string(all));
+                    }
+                });
+            });
+            cx.global_mut::<JsonCopy>().writing = Some(writing);
+        }
+        if let Some(editor) = editor.upgrade() {
+            editor.focus_handle(cx).focus(window, cx);
+        }
     })
+}
+
+fn column_picker(
+    results: &Entity<TableState<ResultGrid>>,
+    t: Theme,
+    editing: bool,
+) -> impl IntoElement {
+    let results = results.clone();
+    gpui_component::popover::Popover::new(("column-picker", results.entity_id()))
+        .anchor(gpui::Anchor::BottomLeft)
+        .trigger(
+            button("columns", "Columns", Tone::Quiet, Control::Compact, t)
+                .debug_selector(|| "columns".into())
+                .disabled(editing)
+                .tooltip(if editing {
+                    "Finish editing before changing columns"
+                } else {
+                    "Choose visible columns"
+                })
+                .child(
+                    icon(icon::CHEVRON_DOWN)
+                        .size(px(layout::chrome(layout::ICON_SIZE)))
+                        .text_color(t.text_faint),
+                ),
+        )
+        .content(move |_, window, cx| {
+            let search = window.use_keyed_state("column-search", cx, |window, cx| {
+                let input = InputState::new(window, cx).placeholder("Find columns");
+                input.focus(window, cx);
+                input
+            });
+            let query = search.read(cx).value().trim().to_lowercase();
+            let grid = results.read(cx).delegate();
+            let total = grid.columns().len();
+            let visible = total - grid.hidden_columns();
+            let selection = grid.visible_columns();
+            let matches = (!query.is_empty()).then(|| {
+                grid.columns()
+                    .iter()
+                    .enumerate()
+                    .filter_map(|(index, column)| {
+                        column.name.to_lowercase().contains(&query).then_some(index)
+                    })
+                    .collect::<Vec<_>>()
+            });
+            let count = matches.as_ref().map_or(total, Vec::len);
+            let row_height = layout::chrome(28.);
+            let rows_table = results.clone();
+            let matches = matches.map(Rc::new);
+            let indices = matches.clone();
+            let rows = gpui::uniform_list(
+                "column-options",
+                count,
+                cx.processor(move |_, range: std::ops::Range<usize>, _, cx| {
+                    let grid = rows_table.read(cx).delegate();
+                    range
+                        .filter_map(|position| {
+                            let index = indices.as_ref().map_or(position, |rows| rows[position]);
+                            let column = grid.columns().get(index)?;
+                            let checked = selection[index];
+                            let table = rows_table.clone();
+                            Some(
+                                div()
+                                    .id(("column-option", index))
+                                    .debug_selector(move || format!("column-option-{index}"))
+                                    .flex()
+                                    .items_center()
+                                    .gap(px(layout::SPACE_SM))
+                                    .h(px(row_height))
+                                    .px(px(layout::SPACE_SM))
+                                    .rounded_md()
+                                    .child(
+                                        div()
+                                            .w(px(layout::chrome(layout::ICON_SIZE)))
+                                            .children(checked.then(|| row_icon(t, icon::CHECK))),
+                                    )
+                                    .child(
+                                        div()
+                                            .min_w_0()
+                                            .flex_1()
+                                            .truncate()
+                                            .child(column.name.clone()),
+                                    )
+                                    .when_some(column.data_type.clone(), |row, kind| {
+                                        row.child(
+                                            div()
+                                                .max_w(px(layout::chrome(104.)))
+                                                .truncate()
+                                                .text_color(t.text_muted)
+                                                .child(kind),
+                                        )
+                                    })
+                                    .cursor_pointer()
+                                    .hover(|style| style.bg(t.element_hover))
+                                    .on_click(cx.listener(move |_, _, _, cx| {
+                                        table.update(cx, |table, cx| {
+                                            let grid = table.delegate_mut();
+                                            if checked && visible == 1 {
+                                                grid.hide_all_columns();
+                                                table.clear_selection(cx);
+                                            } else if checked {
+                                                grid.hide_column(index);
+                                            } else {
+                                                grid.show_column(index);
+                                            }
+                                            result_grid::relaid(table, cx);
+                                            cx.notify();
+                                        });
+                                        cx.notify();
+                                    })),
+                            )
+                        })
+                        .collect::<Vec<_>>()
+                }),
+            )
+            .w_full()
+            .h(px(row_height * count.min(10) as f32));
+            div()
+                .w(px(layout::chrome(310.)))
+                .flex()
+                .flex_col()
+                .gap(px(layout::SPACE_XS))
+                .text_size(px(layout::chrome(layout::TEXT_SM)))
+                .text_color(t.text)
+                .child(
+                    div()
+                        .debug_selector(|| "column-search".into())
+                        .child(Input::new(&search).cleanable(true).w_full()),
+                )
+                .child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .justify_between()
+                        .child(format!("{visible} of {total} visible"))
+                        .child(
+                            div().flex().items_center().children(
+                                [
+                                    ("show-all-columns", "Show All", true),
+                                    ("hide-all-columns", "Hide All", false),
+                                ]
+                                .map(|(id, label, show)| {
+                                    let table = results.clone();
+                                    button(id, label, Tone::Quiet, Control::Compact, t)
+                                        .debug_selector(move || id.into())
+                                        .disabled(if show {
+                                            visible == total
+                                        } else {
+                                            visible == 0
+                                        })
+                                        .on_click(cx.listener(move |_, _, _, cx| {
+                                            table.update(cx, |table, cx| {
+                                                if show {
+                                                    table.delegate_mut().show_all_columns();
+                                                } else {
+                                                    table.delegate_mut().hide_all_columns();
+                                                    table.clear_selection(cx);
+                                                }
+                                                result_grid::relaid(table, cx);
+                                                cx.notify();
+                                            });
+                                            cx.notify();
+                                        }))
+                                }),
+                            ),
+                        ),
+                )
+                .when_some(matches, |panel, indices| {
+                    let table = results.clone();
+                    panel.child(
+                        div()
+                            .flex()
+                            .items_center()
+                            .justify_between()
+                            .child(format!("{count} matching"))
+                            .child(
+                                button(
+                                    "only-matches",
+                                    "Show Only Matches",
+                                    Tone::Quiet,
+                                    Control::Compact,
+                                    t,
+                                )
+                                .debug_selector(|| "only-matches".into())
+                                .disabled(count == 0)
+                                .on_click(cx.listener(
+                                    move |_, _, _, cx| {
+                                        table.update(cx, |table, cx| {
+                                            table.delegate_mut().show_only_columns(&indices);
+                                            table.clear_selection(cx);
+                                            result_grid::relaid(table, cx);
+                                            cx.notify();
+                                        });
+                                        cx.notify();
+                                    },
+                                )),
+                            ),
+                    )
+                })
+                .when(count == 0, |list| list.child("No matching columns"))
+                .when(count > 0, |list| list.child(rows))
+        })
 }
 
 /// Whether the view in front is sorted in memory, on any grid with columns to
@@ -4959,7 +5177,6 @@ fn render_query_toolbar(
         .text_size(px(layout::chrome(layout::TEXT_SM)))
         .children(results_toggle)
         .children(plan_toggle)
-        .children(result_view_tabs(session, cx))
         .child(div().flex_1())
         .children(new_row)
         .children(session.active_query_tab().map(|_| {

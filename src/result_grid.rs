@@ -1365,13 +1365,57 @@ impl ResultGrid {
         self.view.insert(at, col);
     }
 
+    pub(crate) fn hide_all_columns(&mut self) {
+        if self.input_open() || self.has_pending() || self.sending_row().is_some() {
+            return;
+        }
+        self.view.clear();
+        self.pinned = 0;
+        self.active = None;
+        self.selected_row = None;
+        self.pointer_row = None;
+        self.clear_row_selection();
+    }
+
+    /// Replace the visible set in one pass, preserving the order of any
+    /// matching pinned columns and restoring the rest in fetched order.
+    pub(crate) fn show_only_columns(&mut self, indices: &[usize]) {
+        if self.input_open() || self.has_pending() || self.sending_row().is_some() {
+            return;
+        }
+        let mut wanted = vec![false; self.columns.len()];
+        for &index in indices {
+            if let Some(slot) = wanted.get_mut(index) {
+                *slot = true;
+            }
+        }
+        if !wanted.contains(&true) {
+            return;
+        }
+        self.view.truncate(self.pinned);
+        self.view.retain(|&col| std::mem::take(&mut wanted[col]));
+        self.pinned = self.view.len();
+        self.view.extend(
+            wanted
+                .into_iter()
+                .enumerate()
+                .filter_map(|(i, show)| show.then_some(i)),
+        );
+        self.active = None;
+        self.selected_row = None;
+        self.pointer_row = None;
+        self.clear_row_selection();
+    }
+
     pub fn show_all_columns(&mut self) {
-        let pinned: Vec<usize> = self.view[..self.pinned].to_vec();
-        self.view = pinned
-            .iter()
-            .copied()
-            .chain((0..self.columns.len()).filter(|col| !pinned.contains(col)))
-            .collect();
+        self.view.truncate(self.pinned);
+        if self.pinned == 0 {
+            self.view.extend(0..self.columns.len());
+        } else {
+            let pinned = self.visible_columns();
+            self.view
+                .extend((0..self.columns.len()).filter(|&col| !pinned[col]));
+        }
     }
 
     /// How wide a row's cells run: the gutter and the columns drawn.
@@ -1382,6 +1426,14 @@ impl ResultGrid {
                 .iter()
                 .map(|&col| f32::from(self.columns[col].width))
                 .sum::<f32>()
+    }
+
+    pub(crate) fn visible_columns(&self) -> Vec<bool> {
+        let mut visible = vec![false; self.columns.len()];
+        for &index in &self.view {
+            visible[index] = true;
+        }
+        visible
     }
 
     pub fn hidden_columns(&self) -> usize {
@@ -1466,7 +1518,11 @@ impl ResultGrid {
         }
         for key in &view.hidden {
             if let Some(col) = self.column_keyed(key) {
-                self.hide_column(col);
+                if self.view.as_slice() == [col] {
+                    self.hide_all_columns();
+                } else {
+                    self.hide_column(col);
+                }
             }
         }
         self.binary_forms = view
@@ -3048,7 +3104,7 @@ impl ResultGrid {
     pub fn select_row(&mut self, row: usize) {
         // The table's selection outlives a removed added row, and a step from
         // it names a row that no longer exists.
-        if row >= self.rows_total() {
+        if self.view.is_empty() || row >= self.rows_total() {
             return;
         }
         self.selected_row = Some(row);
@@ -3343,9 +3399,10 @@ impl ResultGrid {
         if self.unconfirmed || self.mode < Mode::ReadWrite || self.result.edit.is_none() {
             return None;
         }
+        let first = *self.view.first()?;
         self.added.push(AddedRow { cells: Vec::new() });
         let row = self.fetched_rows() + self.added.len() - 1;
-        self.set_active(row, self.view.first().copied().unwrap_or(0));
+        self.set_active(row, first);
         Some(row)
     }
 
@@ -5279,6 +5336,15 @@ fn reorder<T: Default>(items: &mut Vec<T>, order: &[usize]) {
 }
 
 impl TableDelegate for ResultGrid {
+    // The workspace supplies the result message and import actions below the header.
+    fn render_empty(
+        &mut self,
+        _window: &mut Window,
+        _cx: &mut Context<TableState<Self>>,
+    ) -> impl IntoElement {
+        div()
+    }
+
     fn columns_count(&self, _: &App) -> usize {
         self.view.len() + GUTTER
     }
@@ -9273,6 +9339,35 @@ mod tests {
         assert_eq!(grid.view, [0, 2, 3]);
         grid.show_all_columns();
         assert_eq!(grid.view, [0, 1, 2, 3]);
+    }
+
+    #[test]
+    fn showing_only_matches_keeps_matching_pins_and_ignores_missing_indices() {
+        let mut grid = abcd();
+        grid.toggle_pinned(3);
+        grid.toggle_pinned(0);
+        grid.hide_column(2);
+        grid.show_only_columns(&[1, 2, 3, 1, 42]);
+        assert_eq!(grid.view, [3, 1, 2]);
+        assert_eq!(grid.pinned, 1);
+        grid.show_only_columns(&[]);
+        assert_eq!(grid.view, [3, 1, 2]);
+        grid.show_all_columns();
+        assert_eq!(grid.view, [3, 0, 1, 2]);
+    }
+
+    #[test]
+    fn hiding_all_is_reversible_across_refreshes() {
+        let mut grid = abcd();
+        grid.toggle_pinned(1);
+        grid.hide_all_columns();
+        assert_eq!(grid.visible_columns(), [false; 4]);
+        let mut restored = abcd().with_column_view(&grid.column_view());
+        assert_eq!(restored.hidden_columns(), 4);
+        restored.show_column(2);
+        assert_eq!(restored.view, [2]);
+        restored.show_all_columns();
+        assert_eq!(restored.view, [0, 1, 2, 3]);
     }
 
     #[test]

@@ -41,6 +41,67 @@ use crate::sidebar::{
 };
 use crate::ui::{Status, row_icon_tinted, status_dot};
 
+pub(super) fn connection_menu(
+    menu: PopupMenu,
+    profile: &str,
+    workspace: &gpui::WeakEntity<Workspace>,
+) -> PopupMenu {
+    let action =
+        |label: &'static str,
+         run: fn(&mut Workspace, usize, &mut Window, &mut Context<Workspace>)| {
+            let id = profile.to_string();
+            let workspace = workspace.clone();
+            PopupMenuItem::new(label).on_click(move |_, window, cx| {
+                _ = workspace.update(cx, |workspace, cx| {
+                    if let Some(index) = workspace.profiles.iter().position(|p| p.id == id) {
+                        run(workspace, index, window, cx);
+                    }
+                });
+            })
+        };
+    menu.item(action(
+        "Duplicate Connection…",
+        Workspace::duplicate_profile,
+    ))
+    .item(action(
+        "Copy Connection String (Includes Password)",
+        Workspace::copy_connection_string,
+    ))
+    .separator()
+    .item(action(
+        "Remove Connection…",
+        |workspace, index, window, cx| {
+            workspace.open_palette(
+                crate::palette::Mode::Confirm(crate::palette::Target::Connection(index)),
+                window,
+                cx,
+            );
+        },
+    ))
+}
+
+pub(super) fn project_menu(
+    menu: PopupMenu,
+    name: &str,
+    workspace: &gpui::WeakEntity<Workspace>,
+) -> PopupMenu {
+    let name = name.to_string();
+    let workspace = workspace.clone();
+    menu.item(
+        PopupMenuItem::new("Delete Project…").on_click(move |_, window, cx| {
+            _ = workspace.update(cx, |workspace, cx| {
+                if let Some(index) = workspace.projects.iter().position(|p| p.name == name) {
+                    workspace.open_palette(
+                        crate::palette::Mode::Confirm(crate::palette::Target::Project(index)),
+                        window,
+                        cx,
+                    );
+                }
+            });
+        }),
+    )
+}
+
 /// What a pinned or foldered object the connection's filter hides says when
 /// hovered, so it is not taken for one the server dropped.
 pub(super) const HIDDEN_BY_FILTER: &str = "Hidden by this connection's filter, not missing";
@@ -125,6 +186,7 @@ pub(crate) struct ConnectionsSidebar {
     pub(crate) category_sizes: Arc<HashMap<String, u64>>,
     /// What the tree is narrowed by.
     pub(crate) filter: Entity<InputState>,
+    pub(crate) options: model::TreeFilters,
     /// The folds the tree had when the first key was typed, which come back
     /// when the field is cleared: while text is in it every kept row is open.
     pub(crate) folds_before_filter: Option<HashMap<String, bool>>,
@@ -178,6 +240,7 @@ impl ConnectionsSidebar {
             totals: Arc::default(),
             category_sizes: Arc::default(),
             filter,
+            options: Default::default(),
             folds_before_filter: None,
             selection: Selection::default(),
             restoring: true,
@@ -219,8 +282,9 @@ impl Workspace {
         // tree for the user's.
         let text = self.connections.filter.read(cx).value();
         let filter = text.trim();
+        let options = self.connections.options;
         match (
-            filter.is_empty(),
+            filter.is_empty() && !options.connected_only && !options.names_only,
             self.connections.folds_before_filter.take(),
         ) {
             (true, Some(before)) => folds = before,
@@ -250,6 +314,9 @@ impl Workspace {
         let listed = self
             .profiles
             .iter()
+            .filter(|profile| {
+                !options.connected_only || matches!(profile.state, ProfileState::Connected(_))
+            })
             .map(|profile| {
                 let levels = profile.config.target().levels();
                 let database = profile.active_database();
@@ -276,7 +343,7 @@ impl Workspace {
                             Content::Failed(message.clone())
                         }
                         (ProfileState::Connected(_), CatalogState::Loaded(..)) => Content::Loaded(
-                            explorer_content(profile, narrowed, self.settings.files_order),
+                            explorer_content(profile, narrowed, self.settings.files_order, options),
                         ),
                     },
                     databases: match (&profile.state, &profile.catalog) {
@@ -285,7 +352,18 @@ impl Workspace {
                         {
                             model::other_databases(&profile.databases.names, database.as_deref())
                                 .into_iter()
+                                .filter(|name| {
+                                    !options.connected_only
+                                        || super::profiles::database_is_open(
+                                            profile,
+                                            database.as_deref(),
+                                            name,
+                                        )
+                                })
                                 .map(|name| {
+                                    if options.names_only {
+                                        return (name.to_string(), Content::Unloaded);
+                                    }
                                     // A name the filter matches keeps its rows
                                     // whole, as the connection's own does, and
                                     // so does every database of a connection
@@ -309,6 +387,7 @@ impl Workspace {
                         _ => Vec::new(),
                     },
                     roles: match (&profile.state, &profile.catalog) {
+                        _ if options.names_only => None,
                         (ProfileState::Connected(_), CatalogState::Loaded(..)) => {
                             Self::roles_listing(profile)
                         }
@@ -320,13 +399,14 @@ impl Workspace {
                 }
             })
             .collect();
-        let built = model::build(
+        let built = model::build_filtered(
             &self.projects,
             listed,
             &folds,
             self.listing_scope(),
             current.as_deref(),
             filter,
+            options,
         );
         self.connections.group = Some(current);
         self.connections.unloaded = built.unloaded;
@@ -338,14 +418,15 @@ impl Workspace {
 
         // A row that no longer exists is no longer selected. A filter hides
         // rows without removing them, so it keeps what it hides.
-        if filter.is_empty() {
+        let unfiltered = self.connections.folds_before_filter.is_none();
+        if unfiltered {
             let present: HashSet<String> = built.nodes.keys().cloned().collect();
             self.connections.selection.retain(&present);
         }
         // No selection of the user's yet, and the tree's row only the one it
         // falls to or one of what came back: what was stored comes back as
         // its rows appear, a connection loading later adding its own.
-        let restored = filter.is_empty()
+        let restored = unfiltered
             && self.connections.restoring
             && selected.as_ref().is_none_or(|row| {
                 front.as_ref().is_some_and(|front| front == row)
@@ -1377,6 +1458,14 @@ impl Workspace {
                     );
                 }
             }
+            if matches!(state.connections.nodes.get(id), Some(Node::Group))
+                && let Some(project) = state
+                    .projects
+                    .iter()
+                    .find(|p| model::project_row(&p.name) == id)
+            {
+                return project_menu(menu, &project.name, &menu_workspace);
+            }
             let shortcut = menu_shortcuts.get(id).cloned();
             if model::unscoped(id).is_some_and(|scoped| scoped.inner == FILES_GROUP) {
                 return files_group_menu(menu, state.settings.files_order, &menu_workspace);
@@ -1441,7 +1530,12 @@ impl Workspace {
                         NodeAction::FilterTables => state.table_scope_of(&node).is_some(),
                         _ => true,
                     });
-                    node_items(menu, &node, actions, &menu_workspace)
+                    let menu = node_items(menu, &node, actions, &menu_workspace);
+                    if node.kind == NodeKind::Connection {
+                        connection_menu(menu.separator(), &node.profile, &menu_workspace)
+                    } else {
+                        menu
+                    }
                 }
                 // A row of one connection's own rows: the menu simple mode
                 // draws for it.
@@ -1485,11 +1579,13 @@ impl Workspace {
                     .child(
                         div().flex_1().min_w_0().overflow_hidden().child(
                             Input::new(&self.connections.filter)
+                                .cleanable(true)
                                 .w_full()
                                 .min_w_0()
                                 .appearance(false),
                         ),
-                    ),
+                    )
+                    .child(self.render_tree_filters(None, t, cx)),
             )
             .child(
                 div()

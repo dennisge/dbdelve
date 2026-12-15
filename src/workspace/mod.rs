@@ -489,6 +489,7 @@ pub(crate) struct Workspace {
     /// one that overwrites it, whatever it has made since.
     pub(crate) store_unreadable: bool,
     pub(crate) next_generation: u64,
+    connection_copy: Option<gpui::Task<()>>,
     /// Each search snapshots the catalog and tab in front. A connection form
     /// can suspend the search that opened it until the user cancels.
     pub(crate) palette: Option<Entity<Palette>>,
@@ -799,6 +800,7 @@ impl Workspace {
             reveal_on_rows: None,
             store_unreadable: false,
             next_generation: 0,
+            connection_copy: None,
             palette: None,
             crumb_picker: None,
             palette_recents: Vec::new(),
@@ -2539,7 +2541,7 @@ impl Render for Workspace {
         let edit_mode = views::render_edit_mode(profile, cx);
         let apply_label = views::apply_label(views::view_edit_mode(profile));
         let transaction = views::render_transaction(profile, cx);
-        let hidden_columns = views::render_hidden_columns(profile, cx);
+        let result_controls = views::result_controls(profile, cx);
         let relation = profile
             .session
             .active_object()
@@ -2817,7 +2819,7 @@ impl Render for Workspace {
             || view_sorting.is_some()
             || edit_mode.is_some()
             || transaction.is_some()
-            || hidden_columns.is_some()
+            || result_controls.is_some()
             || query_status.is_some()
             || refreshable_snapshot
             || has_results
@@ -2909,7 +2911,6 @@ impl Render for Workspace {
                         .gap(px(layout::SPACE_SM))
                         .children(transaction)
                         .children(view_sorting)
-                        .children(hidden_columns)
                         .children(left_stats.map(|stats| {
                             div()
                                 .flex_shrink_0()
@@ -2921,6 +2922,7 @@ impl Render for Workspace {
                 )
                 // Between two sides that share the free space equally, so
                 // it sits at the middle of the bar whatever either holds.
+                .children(result_controls)
                 .children(paging)
                 // One right-hand cluster taking the other half of that
                 // space, so the readout stays against the edge.

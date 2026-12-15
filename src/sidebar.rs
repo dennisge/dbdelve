@@ -877,16 +877,18 @@ pub(crate) const NO_OBJECTS: &str = "No objects";
 /// connection it kept. While there is text every kept row that has rows under
 /// it is open, so a match is seen, and the counts are of the rows kept. The
 /// listed connections that have not loaded are counted in `unsearched`.
-pub(crate) fn build(
+pub(crate) fn build_filtered(
     projects: &[StoredProject],
     listed: Vec<Listed<'_>>,
     folds: &HashMap<String, bool>,
     scope: ListingScope,
     current: Option<&str>,
     filter: &str,
+    options: TreeFilters,
 ) -> SidebarTree {
     let mut tree = SidebarTree::default();
     let mut search = Search {
+        names_only: options.names_only,
         builder: Builder::new(filter),
         filtering: !filter.trim().is_empty(),
     };
@@ -940,7 +942,7 @@ pub(crate) fn build(
     for (id, label, members, named_by_user) in groups {
         // "No project" is not a name anyone gave, so typing never matches it.
         let named = named_by_user && search.builder.name_matches(&id, label);
-        if search.filtering && !named && members.is_empty() {
+        if members.is_empty() && (options.connected_only || (search.filtering && !named)) {
             continue;
         }
         tree.nodes.insert(id.clone(), Node::Group);
@@ -956,8 +958,35 @@ pub(crate) fn build(
     tree
 }
 
+#[derive(Clone, Copy, Default)]
+pub(crate) struct TreeFilters {
+    pub(crate) connected_only: bool,
+    pub(crate) names_only: bool,
+}
+
+#[cfg(test)]
+pub(crate) fn build(
+    projects: &[StoredProject],
+    listed: Vec<Listed<'_>>,
+    folds: &HashMap<String, bool>,
+    scope: ListingScope,
+    current: Option<&str>,
+    filter: &str,
+) -> SidebarTree {
+    build_filtered(
+        projects,
+        listed,
+        folds,
+        scope,
+        current,
+        filter,
+        TreeFilters::default(),
+    )
+}
+
 /// One search over the names the tree lists.
 struct Search {
+    names_only: bool,
     builder: Builder,
     /// There is text typed: what it matches is kept, the rest is not.
     filtering: bool,
@@ -973,6 +1002,54 @@ fn connection_item(
 ) -> Option<TreeItem> {
     let id = connection_row(connection.id);
     let named = search.builder.name_matches(&id, connection.name);
+    if search.names_only {
+        // Database names are leaves here. Do not create loading placeholders
+        // or expand a database session just to show its name.
+        let mut children = Vec::new();
+        if let Content::Loaded(content) = connection.content {
+            for item in content.items {
+                let row = scoped_row(connection.id, None, &item.id);
+                search.builder.name_matches(&row, &item.label);
+                tree.nodes.insert(row.clone(), Node::Row { leaf: None });
+                children.push(TreeItem::new(row, item.label));
+            }
+            let own = catalog_database(connection.levels, connection.database.as_deref());
+            for database in own
+                .into_iter()
+                .chain(connection.databases.iter().map(|(name, _)| name.as_str()))
+            {
+                let row = database_row(connection.id, database);
+                if search.builder.name_matches(&row, database) || named {
+                    tree.nodes.insert(
+                        row.clone(),
+                        Node::Database {
+                            profile: connection.id.to_string(),
+                            database: database.to_string(),
+                        },
+                    );
+                    children.push(TreeItem::new(row, database.to_string()));
+                }
+            }
+        }
+        if !named && children.is_empty() && search.filtering {
+            return None;
+        }
+        tree.nodes.insert(
+            id.clone(),
+            Node::Connection {
+                profile: connection.id.to_string(),
+            },
+        );
+        if !children.is_empty() {
+            tree.counts.insert(id.clone(), children.len());
+        }
+        let open = search.filtering || folds.get(&id).copied().unwrap_or(false);
+        return Some(
+            TreeItem::new(id, connection.name.to_string())
+                .expanded(open)
+                .children(children),
+        );
+    }
     // Without rows of its own to match, only its name can keep a connection,
     // or the name of its own database, which is a row whether or not anything
     // is in it.

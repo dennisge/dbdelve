@@ -360,6 +360,36 @@ fn connection_string(config: &MongoConfig) -> Result<String, DbError> {
     ))
 }
 
+pub(super) fn clipboard_url(config: &MongoConfig, password: &str) -> Result<String, &'static str> {
+    let mut config = config.clone();
+    config.server.password = password.to_owned();
+    let mut url = connection_string(&config).map_err(|_| "Cannot encode this MongoDB endpoint.")?;
+    let mut append = |option: &str| {
+        if !url.ends_with('?') {
+            url.push('&');
+        }
+        url.push_str(option);
+    };
+    match config.server.sslmode {
+        SslMode::Disable => append("tls=false"),
+        // A non-SRV MongoDB URI with no TLS option defaults to plaintext.
+        SslMode::Prefer => {
+            return Err(
+                "MongoDB URLs cannot represent preferred TLS. Choose an explicit TLS mode before copying.",
+            );
+        }
+        SslMode::Require => append("tls=true&tlsAllowInvalidCertificates=true"),
+        SslMode::VerifyCa | SslMode::VerifyFull => append("tls=true"),
+    }
+    if let Some(path) = &config.server.root_certificate {
+        append(&format!(
+            "tlsCAFile={}",
+            utf8_percent_encode(path, NON_ALPHANUMERIC)
+        ));
+    }
+    Ok(url)
+}
+
 /// The keys in `options` that pick which servers and database are read,
 /// lowercased, sorted and joined, for `ConnectionConfig::retargets`: a
 /// timeout or an app name reaches the same data, and is left out so that
