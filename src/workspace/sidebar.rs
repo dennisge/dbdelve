@@ -50,6 +50,7 @@ const TOOLTIP_COMMENT_CHARS: usize = 300;
 pub(super) fn connection_menu(
     menu: PopupMenu,
     profile: &str,
+    connected: bool,
     workspace: &gpui::WeakEntity<Workspace>,
 ) -> PopupMenu {
     let action =
@@ -65,7 +66,11 @@ pub(super) fn connection_menu(
                 });
             })
         };
-    menu.item(action(
+    menu.when(connected, |menu| {
+        menu.item(action("Disconnect", Workspace::disconnect_profile))
+            .separator()
+    })
+    .item(action(
         "Duplicate Connection…",
         Workspace::duplicate_profile,
     ))
@@ -1541,7 +1546,12 @@ impl Workspace {
                     let menu = node_items(menu, &node, actions, &menu_workspace);
                     let menu = super::database_tools::tools_menu(menu, &node, &menu_workspace, window, cx);
                     if node.kind == NodeKind::Connection {
-                        connection_menu(menu.separator(), &node.profile, &menu_workspace)
+                        connection_menu(
+                            menu.separator(),
+                            &node.profile,
+                            matches!(profile.state, ProfileState::Connected(_)),
+                            &menu_workspace,
+                        )
                     } else {
                         menu
                     }
