@@ -688,6 +688,7 @@ impl Workspace {
             ConnectionColor::swatch,
         );
         let open = !matches!(profile.state, ProfileState::Idle);
+        let connected = matches!(profile.state, ProfileState::Connected(_));
         let id = profile.id.clone();
         let workspace = cx.entity().downgrade();
         item(("welcome-connection", index))
@@ -718,7 +719,9 @@ impl Workspace {
                     .children(open.then(|| status_dot(t, &profile.state))),
             )
             .on_click(cx.listener(move |workspace, _, _, cx| workspace.activate(index, cx)))
-            .context_menu(move |menu, _, _| super::sidebar::connection_menu(menu, &id, &workspace))
+            .context_menu(move |menu, _, _| {
+                super::sidebar::connection_menu(menu, &id, connected, &workspace)
+            })
             .into_any_element()
     }
 

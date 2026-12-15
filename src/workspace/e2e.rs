@@ -39917,6 +39917,52 @@ fn result_controls_share_the_footer_and_columns_can_be_toggled(cx: &mut TestAppC
 }
 
 #[gpui::test]
+fn disconnect_from_the_menu_closes_only_the_clicked_connection(cx: &mut TestAppContext) {
+    store::tests::with_home(|| {
+        let (workspace, cx) = two_connections(cx);
+        let b = connections_row(&workspace, cx, &connection_row("b")).unwrap();
+        click_connections_row(cx, b);
+        assert_eq!(profile_state(&workspace, cx, "b"), "connected");
+
+        for in_transaction in [true, false] {
+            workspace.update(cx, |workspace, _| {
+                workspace
+                    .profiles
+                    .iter_mut()
+                    .find(|p| p.id == "b")
+                    .unwrap()
+                    .in_transaction = in_transaction;
+            });
+            let b = connections_row(&workspace, cx, &connection_row("b")).unwrap();
+            pick_from_connections_menu(cx, b, 4);
+            settle(cx);
+            assert_eq!(
+                profile_state(&workspace, cx, "b"),
+                if in_transaction { "connected" } else { "idle" }
+            );
+            assert_eq!(front_profile(&workspace, cx), "a");
+            assert_eq!(profile_state(&workspace, cx, "a"), "connected");
+            workspace.read_with(cx, |workspace, _| {
+                assert_eq!(
+                    workspace.profile().unwrap().session.notice.is_some(),
+                    in_transaction
+                );
+            });
+        }
+
+        let a = connections_row(&workspace, cx, &connection_row("a")).unwrap();
+        pick_from_connections_menu(cx, a, 4);
+        settle(cx);
+        assert_eq!(profile_state(&workspace, cx, "a"), "idle");
+        workspace.read_with(cx, |workspace, _| {
+            assert!(workspace.active.is_none());
+            assert_eq!(workspace.profiles.len(), 2);
+        });
+        quit(workspace, cx);
+    });
+}
+
+#[gpui::test]
 fn connection_shortcuts_target_the_clicked_profile_and_confirm_removal(cx: &mut TestAppContext) {
     store::tests::with_home(|| {
         let (workspace, cx) = two_connections(cx);

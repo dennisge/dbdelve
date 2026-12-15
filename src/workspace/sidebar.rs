@@ -44,6 +44,7 @@ use crate::ui::{Status, row_icon_tinted, status_dot};
 pub(super) fn connection_menu(
     menu: PopupMenu,
     profile: &str,
+    connected: bool,
     workspace: &gpui::WeakEntity<Workspace>,
 ) -> PopupMenu {
     let action =
@@ -59,7 +60,11 @@ pub(super) fn connection_menu(
                 });
             })
         };
-    menu.item(action(
+    menu.when(connected, |menu| {
+        menu.item(action("Disconnect", Workspace::disconnect_profile))
+            .separator()
+    })
+    .item(action(
         "Duplicate Connection…",
         Workspace::duplicate_profile,
     ))
@@ -1516,23 +1521,24 @@ impl Workspace {
             let inner = model::unscoped(id).map(|scoped| scoped.inner.to_string());
             match node.kind {
                 NodeKind::Connection | NodeKind::Database => {
-                    let Some((target, filterable)) = state
-                        .profiles
-                        .iter()
-                        .find(|found| found.id == node.profile)
-                        .map(|found| (found.config.target(), found.offers_filter()))
+                    let Some(found) = state.profiles.iter().find(|found| found.id == node.profile)
                     else {
                         return menu;
                     };
-                    let mut actions = node_actions(node.kind, &node.name, target);
+                    let mut actions = node_actions(node.kind, &node.name, found.config.target());
                     actions.retain(|action| match action {
-                        NodeAction::FilterDatabases => filterable,
+                        NodeAction::FilterDatabases => found.offers_filter(),
                         NodeAction::FilterTables => state.table_scope_of(&node).is_some(),
                         _ => true,
                     });
                     let menu = node_items(menu, &node, actions, &menu_workspace);
                     if node.kind == NodeKind::Connection {
-                        connection_menu(menu.separator(), &node.profile, &menu_workspace)
+                        connection_menu(
+                            menu.separator(),
+                            &node.profile,
+                            matches!(found.state, ProfileState::Connected(_)),
+                            &menu_workspace,
+                        )
                     } else {
                         menu
                     }

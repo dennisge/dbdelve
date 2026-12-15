@@ -2228,6 +2228,41 @@ impl Workspace {
         rolled_back
     }
 
+    pub(super) fn disconnect_profile(
+        &mut self,
+        index: usize,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(profile) = self.profiles.get(index) else {
+            return;
+        };
+        if !matches!(profile.state, ProfileState::Connected(_)) {
+            return;
+        }
+        if self.active == Some(index) {
+            self.disconnect(&Disconnect, window, cx);
+            return;
+        }
+        // The active connection owns the cancellation controls. Never switch
+        // to a background profile just to close it.
+        if self.idle_blocked(index, cx) {
+            self.note(
+                format!("{} has pending work or an open transaction. Switch to it before disconnecting.", profile.name),
+                cx,
+            );
+            return;
+        }
+        let id = profile.id.clone();
+        self.clear_notice();
+        self.abandon_import(&id, cx);
+        self.runs_on_connect.retain(|(waiting, ..)| *waiting != id);
+        self.cancel_diagram_reads(index, cx);
+        self.close_sessions(index);
+        self.rebuild_connections(cx);
+        cx.notify();
+    }
+
     /// Closes the connection in front and leads to the welcome surface. Its
     /// tabs and buffers stay for the next time it is picked, the rows on them
     /// stale; what goes is the session, and with it an open transaction.
