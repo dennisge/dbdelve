@@ -192,6 +192,8 @@ pub(crate) struct ConnectionsSidebar {
     /// What the tree is narrowed by.
     pub(crate) filter: Entity<InputState>,
     pub(crate) options: model::TreeFilters,
+    // Profiles remember their own rows, but a hidden project has no profile row.
+    group_folds: HashMap<String, bool>,
     /// The folds the tree had when the first key was typed, which come back
     /// when the field is cleared: while text is in it every kept row is open.
     pub(crate) folds_before_filter: Option<HashMap<String, bool>>,
@@ -245,7 +247,11 @@ impl ConnectionsSidebar {
             totals: Arc::default(),
             category_sizes: Arc::default(),
             filter,
-            options: Default::default(),
+            options: model::TreeFilters {
+                connected_only: true,
+                ..Default::default()
+            },
+            group_folds: HashMap::new(),
             folds_before_filter: None,
             selection: Selection::default(),
             restoring: true,
@@ -289,13 +295,30 @@ impl Workspace {
         let filter = text.trim();
         let options = self.connections.options;
         match (
-            filter.is_empty() && !options.connected_only && !options.names_only,
+            // Connected-only hides rows without forcing any visible row open.
+            filter.is_empty() && !options.names_only,
             self.connections.folds_before_filter.take(),
         ) {
             (true, Some(before)) => folds = before,
             (false, None) => self.connections.folds_before_filter = Some(folds.clone()),
             (false, kept) => self.connections.folds_before_filter = kept,
             (true, None) => {}
+        }
+        if !self.projects.is_empty() && self.connections.folds_before_filter.is_none() {
+            for group in std::iter::once(model::NO_PROJECT_ROW.to_string()).chain(
+                self.projects
+                    .iter()
+                    .map(|project| model::project_row(&project.name)),
+            ) {
+                if let Some(&open) = folds.get(&group) {
+                    self.connections.group_folds.insert(group, open);
+                } else if let Some(&open) = self.connections.group_folds.get(&group) {
+                    folds.insert(group, open);
+                }
+            }
+            if !options.connected_only {
+                self.connections.group_folds.clear();
+            }
         }
         // What was stored opens a row once the tree has one to open: the rows
         // the tree holds are as it has them, so a fold made since is kept, and
@@ -424,7 +447,7 @@ impl Workspace {
         // A row that no longer exists is no longer selected. A filter hides
         // rows without removing them, so it keeps what it hides.
         let unfiltered = self.connections.folds_before_filter.is_none();
-        if unfiltered {
+        if unfiltered && !options.connected_only {
             let present: HashSet<String> = built.nodes.keys().cloned().collect();
             self.connections.selection.retain(&present);
         }
