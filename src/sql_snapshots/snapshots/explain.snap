@@ -91,6 +91,33 @@ source: src/sql_snapshots.rs
 [mariadb] delete · Analyze
   |ANALYZE DELETE FROM `public`.`accounts` WHERE `id` = '7'|
   = write_on=false select=false classify=ReadWrite [] gate ro=Some(Upgrade(ReadWrite)) rw=None full=None typed=None
+[singlestore] plain · Plan · explainable => |ok|
+
+[singlestore] plain · Plan
+  |EXPLAIN SELECT * FROM `public`.`accounts` LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None typed=None
+[singlestore] filtered · Plan · explainable => |ok|
+
+[singlestore] filtered · Plan
+  |EXPLAIN SELECT * FROM `public`.`accounts` WHERE `Name` = 'it''s' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None typed=None
+[singlestore] delete · Plan · explainable => |ok|
+
+[singlestore] delete · Plan
+  |EXPLAIN DELETE FROM `public`.`accounts` WHERE `id` = '7'|
+  = write_on=false select=false classify=ReadOnly [] gate ro=None rw=None full=None typed=None
+[singlestore] plain · Analyze · explainable => |ok|
+
+[singlestore] plain · Analyze
+  (none)
+[singlestore] filtered · Analyze · explainable => |ok|
+
+[singlestore] filtered · Analyze
+  (none)
+[singlestore] delete · Analyze · explainable => |ok|
+
+[singlestore] delete · Analyze
+  (none)
 [sqlite] plain · Plan · explainable => |ok|
 
 [sqlite] plain · Plan

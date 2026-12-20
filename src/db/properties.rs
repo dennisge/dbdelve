@@ -214,7 +214,7 @@ mod tests {
                 assert!(!DENIED.contains(&property.key()), "{engine:?} {property:?}");
             }
             let expected: &[Property] = match engine {
-                Engine::Postgres | Engine::MySql | Engine::MariaDb => {
+                Engine::Postgres | Engine::MySql | Engine::MariaDb | Engine::SingleStore => {
                     &[Property::ApplicationName, Property::ConnectTimeout]
                 }
                 Engine::SqlServer => &[Property::ApplicationName],

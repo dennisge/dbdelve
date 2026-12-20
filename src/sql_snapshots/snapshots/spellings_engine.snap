@@ -28,6 +28,15 @@ source: src/sql_snapshots.rs
 [mariadb] explain_suffix Plan => ||
 [mariadb] explain_prefix Analyze => |ANALYZE |
 [mariadb] explain_suffix Analyze => ||
+[singlestore] boolean_literal true => |1|
+[singlestore] boolean_literal false => |0|
+[singlestore] count_all => |COUNT(*)|
+[singlestore] transaction_start => |BEGIN|
+[singlestore] all_or_nothing => |BEGIN|
+[singlestore] explain_prefix Plan => |EXPLAIN |
+[singlestore] explain_suffix Plan => ||
+[singlestore] explain_prefix Analyze => (none)
+[singlestore] explain_suffix Analyze => ||
 [sqlite] boolean_literal true => |1|
 [sqlite] boolean_literal false => |0|
 [sqlite] count_all => |COUNT(*)|

@@ -326,6 +326,114 @@ source: src/sql_snapshots.rs
 [mariadb] rows=0 key=a key "q" type=unknown
   (none)
 
+[singlestore] rows=100 key=k type=string
+  (none)
+
+[singlestore] rows=100 key=k type=hash
+  (none)
+
+[singlestore] rows=100 key=k type=list
+  (none)
+
+[singlestore] rows=100 key=k type=set
+  (none)
+
+[singlestore] rows=100 key=k type=zset
+  (none)
+
+[singlestore] rows=100 key=k type=stream
+  (none)
+
+[singlestore] rows=100 key=k type=ReJSON-RL
+  (none)
+
+[singlestore] rows=100 key=k type=TSDB-TYPE
+  (none)
+
+[singlestore] rows=100 key=k type=unknown
+  (none)
+
+[singlestore] rows=100 key=a key "q" type=string
+  (none)
+
+[singlestore] rows=100 key=a key "q" type=hash
+  (none)
+
+[singlestore] rows=100 key=a key "q" type=list
+  (none)
+
+[singlestore] rows=100 key=a key "q" type=set
+  (none)
+
+[singlestore] rows=100 key=a key "q" type=zset
+  (none)
+
+[singlestore] rows=100 key=a key "q" type=stream
+  (none)
+
+[singlestore] rows=100 key=a key "q" type=ReJSON-RL
+  (none)
+
+[singlestore] rows=100 key=a key "q" type=TSDB-TYPE
+  (none)
+
+[singlestore] rows=100 key=a key "q" type=unknown
+  (none)
+
+[singlestore] rows=0 key=k type=string
+  (none)
+
+[singlestore] rows=0 key=k type=hash
+  (none)
+
+[singlestore] rows=0 key=k type=list
+  (none)
+
+[singlestore] rows=0 key=k type=set
+  (none)
+
+[singlestore] rows=0 key=k type=zset
+  (none)
+
+[singlestore] rows=0 key=k type=stream
+  (none)
+
+[singlestore] rows=0 key=k type=ReJSON-RL
+  (none)
+
+[singlestore] rows=0 key=k type=TSDB-TYPE
+  (none)
+
+[singlestore] rows=0 key=k type=unknown
+  (none)
+
+[singlestore] rows=0 key=a key "q" type=string
+  (none)
+
+[singlestore] rows=0 key=a key "q" type=hash
+  (none)
+
+[singlestore] rows=0 key=a key "q" type=list
+  (none)
+
+[singlestore] rows=0 key=a key "q" type=set
+  (none)
+
+[singlestore] rows=0 key=a key "q" type=zset
+  (none)
+
+[singlestore] rows=0 key=a key "q" type=stream
+  (none)
+
+[singlestore] rows=0 key=a key "q" type=ReJSON-RL
+  (none)
+
+[singlestore] rows=0 key=a key "q" type=TSDB-TYPE
+  (none)
+
+[singlestore] rows=0 key=a key "q" type=unknown
+  (none)
+
 [sqlite] rows=100 key=k type=string
   (none)
 

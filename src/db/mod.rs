@@ -434,6 +434,7 @@ pub enum Engine {
     Postgres,
     MySql,
     MariaDb,
+    SingleStore,
     Sqlite,
     Turso,
     DuckDb,
@@ -609,6 +610,7 @@ impl Engine {
             Self::Postgres => &spec::POSTGRES,
             Self::MySql => &spec::MYSQL,
             Self::MariaDb => &spec::MARIADB,
+            Self::SingleStore => &spec::SINGLESTORE,
             Self::Sqlite => &spec::SQLITE,
             Self::Turso => &spec::TURSO,
             Self::DuckDb => &spec::DUCKDB,
@@ -653,6 +655,7 @@ impl Engine {
         Self::Postgres,
         Self::MySql,
         Self::MariaDb,
+        Self::SingleStore,
         Self::Sqlite,
         Self::Turso,
         Self::DuckDb,
@@ -823,7 +826,7 @@ impl Engine {
             },
             // Tabular in both modes: row estimates and `r_rows`, no cost and no
             // time a node could be weighed by.
-            Self::MariaDb => PlanBasis::NONE,
+            Self::MariaDb | Self::SingleStore => PlanBasis::NONE,
             // `EXPLAIN QUERY PLAN` is a tree of steps and nothing else.
             Self::Sqlite => PlanBasis::NONE,
             // Never asked for a plan: `explain_prefix` is `None` for each of
@@ -879,7 +882,7 @@ impl Engine {
             | Self::MariaDb
             | Self::SqlServer
             | Self::MongoDb => true,
-            Self::Snowflake | Self::ClickHouse | Self::Oracle | Self::Redis | Self::Generic => {
+            Self::SingleStore | Self::Snowflake | Self::ClickHouse | Self::Oracle | Self::Redis | Self::Generic => {
                 false
             }
         }
@@ -902,6 +905,7 @@ impl Engine {
             Self::Postgres
             | Self::MySql
             | Self::MariaDb
+            | Self::SingleStore
             | Self::Sqlite
             | Self::Turso
             | Self::DuckDb => Some("BEGIN"),
@@ -1173,6 +1177,7 @@ impl Engine {
             Self::Postgres
             | Self::MySql
             | Self::MariaDb
+            | Self::SingleStore
             | Self::Sqlite
             | Self::Turso
             | Self::DuckDb
@@ -1877,6 +1882,7 @@ pub enum ConnectionConfig {
     Postgres(PostgresConfig),
     MySql(ServerConfig),
     MariaDb(ServerConfig),
+    SingleStore(ServerConfig),
     SqlServer(ServerConfig),
     Oracle(ServerConfig),
     SshFile {
@@ -2141,6 +2147,7 @@ impl ConnectionConfig {
             Self::Postgres(_) => Engine::Postgres,
             Self::MySql(_) => Engine::MySql,
             Self::MariaDb(_) => Engine::MariaDb,
+            Self::SingleStore(_) => Engine::SingleStore,
             Self::SqlServer(_) => Engine::SqlServer,
             Self::Oracle(_) => Engine::Oracle,
             Self::SshFile { engine, .. } => *engine,
@@ -2185,6 +2192,7 @@ impl ConnectionConfig {
             Self::Postgres(PostgresConfig { server, .. })
             | Self::MySql(server)
             | Self::MariaDb(server)
+            | Self::SingleStore(server)
             | Self::SqlServer(server)
             | Self::Oracle(server)
             | Self::ClickHouse(server)
@@ -2207,6 +2215,7 @@ impl ConnectionConfig {
             Self::Postgres(PostgresConfig { server, .. })
             | Self::MySql(server)
             | Self::MariaDb(server)
+            | Self::SingleStore(server)
             | Self::SqlServer(server)
             | Self::Oracle(server)
             | Self::ClickHouse(server)
@@ -2352,6 +2361,7 @@ impl ConnectionConfig {
             }
             Self::MySql(server)
             | Self::MariaDb(server)
+            | Self::SingleStore(server)
             | Self::SqlServer(server)
             | Self::Oracle(server)
             | Self::ClickHouse(server) => server.database = name,
@@ -2492,6 +2502,7 @@ impl ConnectionConfig {
         })? {
             Engine::Postgres => postgres::config_from_url(url).map(Self::Postgres),
             Engine::MySql => mysql::config_from_url(url).map(Self::MySql),
+            Engine::SingleStore => server_from_url(url, "SingleStore").map(Self::SingleStore),
             Engine::MariaDb => server_from_url(url, "MariaDB").map(Self::MariaDb),
             Engine::SqlServer => mssql::config_from_url(url).map(Self::SqlServer),
             Engine::Oracle => server_from_url(url, "Oracle").map(Self::Oracle),
@@ -2528,6 +2539,7 @@ impl ConnectionConfig {
             Self::Postgres(PostgresConfig { server, .. })
             | Self::MySql(server)
             | Self::MariaDb(server)
+            | Self::SingleStore(server)
             | Self::SqlServer(server)
             | Self::Oracle(server)
             | Self::ClickHouse(server)
@@ -2560,6 +2572,7 @@ impl ConnectionConfig {
             Self::Postgres(PostgresConfig { server, .. })
             | Self::MySql(server)
             | Self::MariaDb(server)
+            | Self::SingleStore(server)
             | Self::SqlServer(server)
             | Self::ClickHouse(server)
             | Self::Oracle(server)
@@ -2629,6 +2642,7 @@ impl ConnectionConfig {
             }
             Self::MySql(server)
             | Self::MariaDb(server)
+            | Self::SingleStore(server)
             | Self::SqlServer(server)
             | Self::ClickHouse(server)
             | Self::Oracle(server)
@@ -2799,6 +2813,7 @@ impl ConnectionConfig {
             ],
             Self::MySql(server)
             | Self::MariaDb(server)
+            | Self::SingleStore(server)
             | Self::SqlServer(server)
             | Self::Oracle(server)
             | Self::ClickHouse(server)
@@ -2881,6 +2896,7 @@ impl ConnectionConfig {
             Self::Postgres(postgres) => postgres.endpoint(),
             Self::MySql(server)
             | Self::MariaDb(server)
+            | Self::SingleStore(server)
             | Self::SqlServer(server)
             | Self::Oracle(server)
             | Self::ClickHouse(server)
@@ -3025,7 +3041,7 @@ impl Identifying {
 #[derive(Clone)]
 pub enum Connection {
     Postgres(postgres::Connection),
-    /// MariaDB's too: one driver, which holds the engine it was opened for.
+    /// MariaDB's and SingleStore's too: one driver, which holds the engine it was opened for.
     MySql(mysql::Connection),
     SqlServer(mssql::Connection),
     Oracle(oracle::Connection),
@@ -3058,6 +3074,9 @@ impl Connection {
                 .map(Self::Postgres),
             ConnectionConfig::MySql(server) => {
                 mysql::Connection::open(&server, Engine::MySql).map(Self::MySql)
+            }
+            ConnectionConfig::SingleStore(server) => {
+                mysql::Connection::open(&server, Engine::SingleStore).map(Self::MySql)
             }
             ConnectionConfig::MariaDb(server) => {
                 mysql::Connection::open(&server, Engine::MariaDb).map(Self::MySql)
@@ -4563,11 +4582,22 @@ impl Connection {
         }
     }
 
+    /// A compatible wire protocol does not imply a compatible grant catalog.
+    pub fn has_role_catalog(&self) -> bool {
+        !matches!(self, Self::MySql(connection) if connection.singlestore)
+    }
+
     /// The server's logins and roles and who belongs to whom. Asked only
     /// where [`Target::manages_roles`] or the target lists roles, on a
     /// connection from [`Connection::apart`]. A login that may not list
     /// accounts gets [`roles::Roles::denied`], not an error.
     pub fn roles(&self) -> Result<roles::Roles, DbError> {
+        if !self.has_role_catalog() {
+            return Ok(roles::Roles {
+                denied: Some("This server does not expose MySQL accounts.".into()),
+                ..Default::default()
+            });
+        }
         match self {
             Self::Postgres(connection) => connection.roles(),
             Self::External(connection) if connection.postgres() => connection.pg()?.roles(),
@@ -4648,6 +4678,7 @@ impl Connection {
     pub fn draws_diagrams(&self, target: Target) -> bool {
         match self {
             Self::External(connection) => connection.draws_diagrams(),
+            Self::MySql(connection) if connection.singlestore => false,
             _ => target.draws_diagrams(),
         }
     }
@@ -9469,7 +9500,7 @@ mod tests {
             );
             assert_eq!(
                 target.takes_imports(RelationKind::Table),
-                engine != Engine::Redis,
+                !matches!(engine, Engine::Redis | Engine::SingleStore),
                 "{engine:?}"
             );
         }

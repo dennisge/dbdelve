@@ -1352,6 +1352,7 @@ impl ConnectionForm {
                 service: self.typed_service(cx),
             }),
             Engine::MySql => ConnectionConfig::MySql(self.server(cx)?),
+            Engine::SingleStore => ConnectionConfig::SingleStore(self.server(cx)?),
             Engine::MariaDb => ConnectionConfig::MariaDb(self.server(cx)?),
             Engine::SqlServer => ConnectionConfig::SqlServer(self.server(cx)?),
             Engine::Oracle => ConnectionConfig::Oracle(self.server(cx)?),
@@ -2636,6 +2637,7 @@ pub(crate) fn default_profile_name(config: &ConnectionConfig) -> String {
         ConnectionConfig::Postgres(PostgresConfig { server, .. })
         | ConnectionConfig::MySql(server)
         | ConnectionConfig::MariaDb(server)
+        | ConnectionConfig::SingleStore(server)
         | ConnectionConfig::SqlServer(server)
         | ConnectionConfig::Oracle(server)
         | ConnectionConfig::ClickHouse(server)
@@ -2830,6 +2832,7 @@ mod tests {
                 Engine::Postgres
                     | Engine::MySql
                     | Engine::MariaDb
+                    | Engine::SingleStore
                     | Engine::SqlServer
                     | Engine::Sqlite
                     | Engine::Turso
@@ -2912,7 +2915,11 @@ mod tests {
             let target = Target::built_in(engine);
             let listed = matches!(
                 engine,
-                Engine::Postgres | Engine::MySql | Engine::MariaDb | Engine::SqlServer
+                Engine::Postgres
+                    | Engine::MySql
+                    | Engine::MariaDb
+                    | Engine::SingleStore
+                    | Engine::SqlServer
             );
             assert_eq!(!target.driver_properties().is_empty(), listed, "{engine:?}");
         }

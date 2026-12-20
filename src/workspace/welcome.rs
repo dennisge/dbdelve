@@ -1168,6 +1168,8 @@ mod tests {
             ("postgres://db/app", Engine::Postgres),
             ("  MySQL://root@localhost/shop  ", Engine::MySql),
             ("mariadb://db/app", Engine::MariaDb),
+            ("singlestore://db/app", Engine::SingleStore),
+            ("memsql://db/app", Engine::SingleStore),
             ("sqlite:///tmp/app.db", Engine::Sqlite),
             ("sqlite+ssh://host/tmp/app.db", Engine::Sqlite),
             ("turso+ssh://host/tmp/app.db", Engine::Turso),

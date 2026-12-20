@@ -85,7 +85,7 @@ pub(super) fn probe(engine: Engine, later: &[String], earlier: &[Vec<String>]) -
                 named("pn", "p"),
             ))
         }
-        Engine::MySql | Engine::MariaDb => {
+        Engine::MySql | Engine::MariaDb | Engine::SingleStore => {
             let pair = |(schema, name): Table| {
                 let schema = schema.map_or("DATABASE()".into(), literal);
                 format!("({schema}, {})", literal(name))

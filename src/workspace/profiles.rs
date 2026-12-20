@@ -119,7 +119,11 @@ pub(super) fn explorer_content(
     let levels = profile.config.target().levels();
     let restrict = options.connected_only && crate::sidebar::schema_row_is_a_database(levels);
     let active = restrict.then(|| profile.active_database()).flatten();
-    let include = |name: &str| !restrict || database_is_open(profile, active.as_deref(), name);
+    // Without a selected database a server connection has no schema to
+    // keep. Leave its catalog available so the user can choose one.
+    let include = |name: &str| {
+        !restrict || active.is_none() || database_is_open(profile, active.as_deref(), name)
+    };
     if options.names_only {
         let mut tree = explorer::ExplorerTree::default();
         let mut builder = explorer::Builder::new(filter);
@@ -1034,6 +1038,7 @@ impl Workspace {
             ConnectionConfig::Postgres(crate::db::PostgresConfig { server, .. })
             | ConnectionConfig::MySql(server)
             | ConnectionConfig::MariaDb(server)
+            | ConnectionConfig::SingleStore(server)
             | ConnectionConfig::SqlServer(server)
             | ConnectionConfig::Oracle(server)
             | ConnectionConfig::ClickHouse(server)
@@ -5531,6 +5536,7 @@ fn stored_config(
         Engine::Postgres
         | Engine::MySql
         | Engine::MariaDb
+        | Engine::SingleStore
         | Engine::SqlServer
         | Engine::Oracle
         | Engine::ClickHouse
@@ -5566,6 +5572,7 @@ fn stored_config(
             };
             match engine {
                 Engine::MySql => ConnectionConfig::MySql(server),
+                Engine::SingleStore => ConnectionConfig::SingleStore(server),
                 Engine::MariaDb => ConnectionConfig::MariaDb(server),
                 Engine::SqlServer => ConnectionConfig::SqlServer(server),
                 Engine::Oracle => ConnectionConfig::Oracle(server),
@@ -6190,6 +6197,23 @@ remote_port = 5432
                 "{engine}"
             );
         }
+    }
+
+    #[test]
+    fn singlestore_profile_and_url_keep_the_builtin_engine() {
+        let profiles = restored(
+            "[[profiles]]\nid='ss'\nname='Warehouse'\nhost='localhost'\nport=13307\nuser='reader'\ndatabase=''\nengine='singlestore'\n",
+        );
+        let config = &profiles[0].1;
+        assert_eq!(config.engine(), Engine::SingleStore);
+        assert!(!config.target().lists_roles());
+        assert_eq!(config.database_name(), None);
+        let url = config.clipboard_url("a@b").unwrap();
+        assert!(url.starts_with("singlestore://"));
+        let parsed = ConnectionConfig::from_url(&url).unwrap();
+        assert_eq!(parsed.engine(), Engine::SingleStore);
+        assert_eq!(parsed.server().unwrap().port, Some(13307));
+        assert_eq!(parsed.server().unwrap().password, "a@b");
     }
 
     #[test]

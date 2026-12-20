@@ -185,7 +185,7 @@ impl Target {
                     self.engine,
                     Engine::Postgres
                         | Engine::MySql
-                        | Engine::MariaDb
+                        | Engine::MariaDb | Engine::SingleStore
                         | Engine::SqlServer
                         | Engine::Redis
                         | Engine::ClickHouse
@@ -618,7 +618,9 @@ pub fn is_cancel(target: Target, error: &DbError) -> bool {
     };
     match engine {
         Engine::Postgres => message == "canceling statement due to user request",
-        Engine::MySql | Engine::MariaDb => message == "Query execution was interrupted",
+        Engine::MySql | Engine::MariaDb | Engine::SingleStore => {
+            message == "Query execution was interrupted"
+        }
         Engine::Sqlite => message == "interrupted",
         Engine::Turso => message == turso::INTERRUPTED,
         // Followed by what became of the transaction a bracketed batch opened.
@@ -708,6 +710,7 @@ pub fn cancel_cost(
         | Engine::MySql
         | Engine::MariaDb
         | Engine::Databricks
+        | Engine::SingleStore
         | Engine::Snowflake
         | Engine::MongoDb
         | Engine::Generic => None,
@@ -959,6 +962,7 @@ mod tests {
                     Engine::Postgres
                         | Engine::MySql
                         | Engine::MariaDb
+                        | Engine::SingleStore
                         | Engine::SqlServer
                         | Engine::Redis
                 ),
@@ -1128,6 +1132,7 @@ mod tests {
                 Engine::Postgres,
                 Engine::MySql,
                 Engine::MariaDb,
+                Engine::SingleStore,
                 Engine::ClickHouse,
                 Engine::SqlServer,
                 Engine::Redis,
@@ -1148,7 +1153,9 @@ mod tests {
                 Engine::Postgres | Engine::SqlServer | Engine::Snowflake | Engine::DuckDb => {
                     Levels::DatabaseThenSchema
                 }
-                Engine::MySql | Engine::MariaDb | Engine::ClickHouse => Levels::DatabaseIsSchema,
+                Engine::MySql | Engine::MariaDb | Engine::SingleStore | Engine::ClickHouse => {
+                    Levels::DatabaseIsSchema
+                }
                 Engine::MongoDb | Engine::Redis => Levels::DatabaseHoldsObjects,
                 Engine::Sqlite | Engine::Turso | Engine::Oracle | Engine::Generic => Levels::Flat,
             };

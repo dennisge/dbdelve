@@ -449,7 +449,7 @@ impl Workspace {
     /// What the connections tree shows of `profile`'s roles: nothing where
     /// its target lists none.
     pub(crate) fn roles_listing(profile: &Profile) -> Option<RolesListing> {
-        if !profile.config.target().lists_roles() {
+        if !profile.lists_roles() {
             return None;
         }
         Some(match &profile.roles {
@@ -474,7 +474,7 @@ impl Workspace {
         let Some(profile) = self.profiles.iter_mut().find(|profile| profile.id == id) else {
             return;
         };
-        if !profile.config.target().lists_roles() {
+        if !profile.lists_roles() {
             return;
         }
         let Some(connection) = profile.connection() else {
@@ -568,7 +568,7 @@ impl Workspace {
             return;
         };
         let target = profile.config.target();
-        if !target.lists_roles() {
+        if !profile.lists_roles() {
             return;
         }
         let tab = match self.users_tab_of(id) {

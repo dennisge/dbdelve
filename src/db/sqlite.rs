@@ -456,6 +456,7 @@ impl<F: Fn(&str) -> Result<QueryResult, DbError>> Schema<F> {
             Engine::Postgres
             | Engine::MySql
             | Engine::MariaDb
+            | Engine::SingleStore
             | Engine::DuckDb
             | Engine::SqlServer
             | Engine::Oracle
@@ -475,6 +476,7 @@ impl<F: Fn(&str) -> Result<QueryResult, DbError>> Schema<F> {
             Engine::Postgres
             | Engine::MySql
             | Engine::MariaDb
+            | Engine::SingleStore
             | Engine::DuckDb
             | Engine::SqlServer
             | Engine::Oracle

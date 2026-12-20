@@ -566,6 +566,194 @@ source: src/sql_snapshots.rs
   |('-2.5', NULL, '0', '') ON DUPLICATE KEY UPDATE `id` = `id`|
   = write_on=true select=false classify=ReadWrite [] gate ro=Some(Upgrade(ReadWrite)) rw=None full=None
 
+[singlestore] base · skip=false
+  |INSERT INTO `public`.`accounts` (`id`, `Name`, `flag`, `at`) VALUES ('1', 'it''s \\\\ é', '1', '2024-01-02T03:04:05.123Z'),|
+  |('-2.5', NULL, '0', '')|
+  = write_on=true select=false classify=ReadWrite [] gate ro=Some(Upgrade(ReadWrite)) rw=None full=None
+
+[singlestore] base · skip=true
+  |INSERT INTO `public`.`accounts` (`id`, `Name`, `flag`, `at`) VALUES ('1', 'it''s \\\\ é', '1', '2024-01-02T03:04:05.123Z'),|
+  |('-2.5', NULL, '0', '') ON DUPLICATE KEY UPDATE `id` = `id`|
+  = write_on=true select=false classify=ReadWrite [] gate ro=Some(Upgrade(ReadWrite)) rw=None full=None
+
+[singlestore] json cell · skip=false
+  |INSERT INTO `public`.`accounts` (`id`, `doc`) VALUES ('1', '{"a":[1,"it''s",null,{"b":true}],"c":"x\\\\\\\\\\\\\\\\y"}')|
+  = write_on=true select=false classify=ReadWrite [] gate ro=Some(Upgrade(ReadWrite)) rw=None full=None
+
+[singlestore] json cell · skip=true
+  |INSERT INTO `public`.`accounts` (`id`, `doc`) VALUES ('1', '{"a":[1,"it''s",null,{"b":true}],"c":"x\\\\\\\\\\\\\\\\y"}') ON DUPLICATE KEY UPDATE `id` = `id`|
+  = write_on=true select=false classify=ReadWrite [] gate ro=Some(Upgrade(ReadWrite)) rw=None full=None
+
+[singlestore] json null and scalar · skip=false
+  |INSERT INTO `public`.`accounts` (`doc`) VALUES ('null'),|
+  |('"text"'),|
+  |('7')|
+  = write_on=true select=false classify=ReadWrite [] gate ro=Some(Upgrade(ReadWrite)) rw=None full=None
+
+[singlestore] json null and scalar · skip=true
+  |INSERT INTO `public`.`accounts` (`doc`) VALUES ('null'),|
+  |('"text"'),|
+  |('7') ON DUPLICATE KEY UPDATE `doc` = `doc`|
+  = write_on=true select=false classify=ReadWrite [] gate ro=Some(Upgrade(ReadWrite)) rw=None full=None
+
+[singlestore] missing cell · skip=false
+  error: |A value is missing from a row to insert.|
+
+[singlestore] missing cell · skip=true
+  error: |A value is missing from a row to insert.|
+
+[singlestore] empty columns · skip=false
+  error: |There is nothing in this row to insert.|
+
+[singlestore] empty columns · skip=true
+  error: |There is nothing in this row to insert.|
+
+[singlestore] empty rows · skip=false
+  error: |There are no rows to insert.|
+
+[singlestore] empty rows · skip=true
+  error: |There are no rows to insert.|
+
+[singlestore] big numbers · skip=false
+  |INSERT INTO `public`.`accounts` (`n`) VALUES ('9223372036854775807'),|
+  |('9223372036854775808'),|
+  |('0.1'),|
+  |('12345678901234567890')|
+  = write_on=true select=false classify=ReadWrite [] gate ro=Some(Upgrade(ReadWrite)) rw=None full=None
+
+[singlestore] big numbers · skip=true
+  |INSERT INTO `public`.`accounts` (`n`) VALUES ('9223372036854775807'),|
+  |('9223372036854775808'),|
+  |('0.1'),|
+  |('12345678901234567890') ON DUPLICATE KEY UPDATE `n` = `n`|
+  = write_on=true select=false classify=ReadWrite [] gate ro=Some(Upgrade(ReadWrite)) rw=None full=None
+
+[singlestore] conflict column we"ird · skip=false
+  |INSERT INTO `public`.`accounts` (`we"ird`) VALUES ('v')|
+  = write_on=true select=false classify=ReadWrite [] gate ro=Some(Upgrade(ReadWrite)) rw=None full=None
+
+[singlestore] conflict column we"ird · skip=true
+  |INSERT INTO `public`.`accounts` (`we"ird`) VALUES ('v') ON DUPLICATE KEY UPDATE `we"ird` = `we"ird`|
+  = write_on=true select=false classify=ReadWrite [] gate ro=Some(Upgrade(ReadWrite)) rw=None full=None
+
+[singlestore] conflict column back`tick · skip=false
+  |INSERT INTO `public`.`accounts` (`back``tick`) VALUES ('v')|
+  = write_on=false select=false classify=ReadWrite [] gate ro=Some(Upgrade(ReadWrite)) rw=None full=None
+
+[singlestore] conflict column back`tick · skip=true
+  |INSERT INTO `public`.`accounts` (`back``tick`) VALUES ('v') ON DUPLICATE KEY UPDATE `back``tick` = `back``tick`|
+  = write_on=false select=false classify=ReadWrite [] gate ro=Some(Upgrade(ReadWrite)) rw=None full=None
+
+[singlestore] conflict column it's · skip=false
+  |INSERT INTO `public`.`accounts` (`it's`) VALUES ('v')|
+  = write_on=true select=false classify=ReadWrite [] gate ro=Some(Upgrade(ReadWrite)) rw=None full=None
+
+[singlestore] conflict column it's · skip=true
+  |INSERT INTO `public`.`accounts` (`it's`) VALUES ('v') ON DUPLICATE KEY UPDATE `it's` = `it's`|
+  = write_on=true select=false classify=ReadWrite [] gate ro=Some(Upgrade(ReadWrite)) rw=None full=None
+
+[singlestore] conflict column [x] · skip=false
+  |INSERT INTO `public`.`accounts` (`[x]`) VALUES ('v')|
+  = write_on=true select=false classify=ReadWrite [] gate ro=Some(Upgrade(ReadWrite)) rw=None full=None
+
+[singlestore] conflict column [x] · skip=true
+  |INSERT INTO `public`.`accounts` (`[x]`) VALUES ('v') ON DUPLICATE KEY UPDATE `[x]` = `[x]`|
+  = write_on=true select=false classify=ReadWrite [] gate ro=Some(Upgrade(ReadWrite)) rw=None full=None
+
+[singlestore] conflict column a.b · skip=false
+  |INSERT INTO `public`.`accounts` (`a.b`) VALUES ('v')|
+  = write_on=true select=false classify=ReadWrite [] gate ro=Some(Upgrade(ReadWrite)) rw=None full=None
+
+[singlestore] conflict column a.b · skip=true
+  |INSERT INTO `public`.`accounts` (`a.b`) VALUES ('v') ON DUPLICATE KEY UPDATE `a.b` = `a.b`|
+  = write_on=true select=false classify=ReadWrite [] gate ro=Some(Upgrade(ReadWrite)) rw=None full=None
+
+[singlestore] conflict column  · skip=false
+  |INSERT INTO `public`.`accounts` (``) VALUES ('v')|
+  = write_on=true select=false classify=ReadWrite [] gate ro=Some(Upgrade(ReadWrite)) rw=None full=None
+
+[singlestore] conflict column  · skip=true
+  |INSERT INTO `public`.`accounts` (``) VALUES ('v') ON DUPLICATE KEY UPDATE `` = ``|
+  = write_on=true select=false classify=ReadWrite [] gate ro=Some(Upgrade(ReadWrite)) rw=None full=None
+
+[singlestore] operator column · skip=false
+  |INSERT INTO `public`.`accounts` (`$set`) VALUES ('v')|
+  = write_on=true select=false classify=ReadWrite [] gate ro=Some(Upgrade(ReadWrite)) rw=None full=None
+
+[singlestore] operator column · skip=true
+  |INSERT INTO `public`.`accounts` (`$set`) VALUES ('v') ON DUPLICATE KEY UPDATE `$set` = `$set`|
+  = write_on=true select=false classify=ReadWrite [] gate ro=Some(Upgrade(ReadWrite)) rw=None full=None
+
+[singlestore] relation plain · skip=false
+  |INSERT INTO `public`.`accounts` (`id`, `Name`, `flag`, `at`) VALUES ('1', 'it''s \\\\ é', '1', '2024-01-02T03:04:05.123Z'),|
+  |('-2.5', NULL, '0', '')|
+  = write_on=true select=false classify=ReadWrite [] gate ro=Some(Upgrade(ReadWrite)) rw=None full=None
+
+[singlestore] relation plain · skip=true
+  |INSERT INTO `public`.`accounts` (`id`, `Name`, `flag`, `at`) VALUES ('1', 'it''s \\\\ é', '1', '2024-01-02T03:04:05.123Z'),|
+  |('-2.5', NULL, '0', '') ON DUPLICATE KEY UPDATE `id` = `id`|
+  = write_on=true select=false classify=ReadWrite [] gate ro=Some(Upgrade(ReadWrite)) rw=None full=None
+
+[singlestore] relation quotes · skip=false
+  |INSERT INTO `my "odd" schema`.`it's ``tick`` "dq"` (`id`, `Name`, `flag`, `at`) VALUES ('1', 'it''s \\\\ é', '1', '2024-01-02T03:04:05.123Z'),|
+  |('-2.5', NULL, '0', '')|
+  = write_on=false select=false classify=ReadWrite [] gate ro=Some(Upgrade(ReadWrite)) rw=None full=None
+
+[singlestore] relation quotes · skip=true
+  |INSERT INTO `my "odd" schema`.`it's ``tick`` "dq"` (`id`, `Name`, `flag`, `at`) VALUES ('1', 'it''s \\\\ é', '1', '2024-01-02T03:04:05.123Z'),|
+  |('-2.5', NULL, '0', '') ON DUPLICATE KEY UPDATE `id` = `id`|
+  = write_on=false select=false classify=ReadWrite [] gate ro=Some(Upgrade(ReadWrite)) rw=None full=None
+
+[singlestore] relation unicode · skip=false
+  |INSERT INTO `données`.`Ünïcødé 表` (`id`, `Name`, `flag`, `at`) VALUES ('1', 'it''s \\\\ é', '1', '2024-01-02T03:04:05.123Z'),|
+  |('-2.5', NULL, '0', '')|
+  = write_on=true select=false classify=ReadWrite [] gate ro=Some(Upgrade(ReadWrite)) rw=None full=None
+
+[singlestore] relation unicode · skip=true
+  |INSERT INTO `données`.`Ünïcødé 表` (`id`, `Name`, `flag`, `at`) VALUES ('1', 'it''s \\\\ é', '1', '2024-01-02T03:04:05.123Z'),|
+  |('-2.5', NULL, '0', '') ON DUPLICATE KEY UPDATE `id` = `id`|
+  = write_on=true select=false classify=ReadWrite [] gate ro=Some(Upgrade(ReadWrite)) rw=None full=None
+
+[singlestore] relation reserved · skip=false
+  |INSERT INTO `select`.`order` (`id`, `Name`, `flag`, `at`) VALUES ('1', 'it''s \\\\ é', '1', '2024-01-02T03:04:05.123Z'),|
+  |('-2.5', NULL, '0', '')|
+  = write_on=true select=false classify=ReadWrite [] gate ro=Some(Upgrade(ReadWrite)) rw=None full=None
+
+[singlestore] relation reserved · skip=true
+  |INSERT INTO `select`.`order` (`id`, `Name`, `flag`, `at`) VALUES ('1', 'it''s \\\\ é', '1', '2024-01-02T03:04:05.123Z'),|
+  |('-2.5', NULL, '0', '') ON DUPLICATE KEY UPDATE `id` = `id`|
+  = write_on=true select=false classify=ReadWrite [] gate ro=Some(Upgrade(ReadWrite)) rw=None full=None
+
+[singlestore] relation mixed case · skip=false
+  |INSERT INTO `Sales`.`OrderLines` (`id`, `Name`, `flag`, `at`) VALUES ('1', 'it''s \\\\ é', '1', '2024-01-02T03:04:05.123Z'),|
+  |('-2.5', NULL, '0', '')|
+  = write_on=true select=false classify=ReadWrite [] gate ro=Some(Upgrade(ReadWrite)) rw=None full=None
+
+[singlestore] relation mixed case · skip=true
+  |INSERT INTO `Sales`.`OrderLines` (`id`, `Name`, `flag`, `at`) VALUES ('1', 'it''s \\\\ é', '1', '2024-01-02T03:04:05.123Z'),|
+  |('-2.5', NULL, '0', '') ON DUPLICATE KEY UPDATE `id` = `id`|
+  = write_on=true select=false classify=ReadWrite [] gate ro=Some(Upgrade(ReadWrite)) rw=None full=None
+
+[singlestore] relation brackets and dots · skip=false
+  |INSERT INTO `[dbo]`.`a.b` (`id`, `Name`, `flag`, `at`) VALUES ('1', 'it''s \\\\ é', '1', '2024-01-02T03:04:05.123Z'),|
+  |('-2.5', NULL, '0', '')|
+  = write_on=true select=false classify=ReadWrite [] gate ro=Some(Upgrade(ReadWrite)) rw=None full=None
+
+[singlestore] relation brackets and dots · skip=true
+  |INSERT INTO `[dbo]`.`a.b` (`id`, `Name`, `flag`, `at`) VALUES ('1', 'it''s \\\\ é', '1', '2024-01-02T03:04:05.123Z'),|
+  |('-2.5', NULL, '0', '') ON DUPLICATE KEY UPDATE `id` = `id`|
+  = write_on=true select=false classify=ReadWrite [] gate ro=Some(Upgrade(ReadWrite)) rw=None full=None
+
+[singlestore] relation backslash · skip=false
+  |INSERT INTO `back\\slash`.`trail\\` (`id`, `Name`, `flag`, `at`) VALUES ('1', 'it''s \\\\ é', '1', '2024-01-02T03:04:05.123Z'),|
+  |('-2.5', NULL, '0', '')|
+  = write_on=true select=false classify=ReadWrite [] gate ro=Some(Upgrade(ReadWrite)) rw=None full=None
+
+[singlestore] relation backslash · skip=true
+  |INSERT INTO `back\\slash`.`trail\\` (`id`, `Name`, `flag`, `at`) VALUES ('1', 'it''s \\\\ é', '1', '2024-01-02T03:04:05.123Z'),|
+  |('-2.5', NULL, '0', '') ON DUPLICATE KEY UPDATE `id` = `id`|
+  = write_on=true select=false classify=ReadWrite [] gate ro=Some(Upgrade(ReadWrite)) rw=None full=None
+
 [sqlite] base · skip=false
   |INSERT INTO "public"."accounts" ("id", "Name", "flag", "at") VALUES ('1', 'it''s \\ é', '1', '2024-01-02T03:04:05.123Z'),|
   |('-2.5', NULL, '0', '')|

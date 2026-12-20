@@ -94,6 +94,37 @@ source: src/sql_snapshots.rs
 [mariadb] update => (none)
 [mariadb] unpaged preview => |[] (0 keys)|
 [mariadb] paged preview => |[] (0 keys)|
+[singlestore] no order by => |[] (0 keys)|
+[singlestore] simple => |[a asc=true] (1 keys)|
+[singlestore] desc then bare => |[a asc=false ; b asc=true] (2 keys)|
+[singlestore] lower-case desc => |[a asc=false] (1 keys)|
+[singlestore] asc spelled out => |[a asc=true] (1 keys)|
+[singlestore] ordinal => |[1 asc=true] (1 keys)|
+[singlestore] expression => |[lower(a) asc=false ; b + 1 asc=true] (2 keys)|
+[singlestore] double-quoted => |["Name" asc=false ; "id" asc=true] (2 keys)|
+[singlestore] double-quoted, escaped quote => (none)
+[singlestore] backticked, escaped tick => (none)
+[singlestore] backticked => |[`Name` asc=false ; `id` asc=true] (2 keys)|
+[singlestore] bracketed => (none)
+[singlestore] subquery only => |[] (0 keys)|
+[singlestore] subquery and outer => |[b asc=false] (1 keys)|
+[singlestore] then limit => |[a asc=false] (1 keys)|
+[singlestore] then limit offset => |[a asc=true] (1 keys)|
+[singlestore] then offset fetch => (none)
+[singlestore] where, group by, order by => |[a asc=false] (1 keys)|
+[singlestore] union ordered => |[a asc=false] (1 keys)|
+[singlestore] cte => |[a asc=true] (1 keys)|
+[singlestore] trailing comment => |[a asc=true] (1 keys)|
+[singlestore] semicolon => |[a asc=true] (1 keys)|
+[singlestore] two statements => (none)
+[singlestore] nulls first => (none)
+[singlestore] order by all => (none)
+[singlestore] explain => (none)
+[singlestore] no from => (none)
+[singlestore] unparseable => (none)
+[singlestore] update => (none)
+[singlestore] unpaged preview => |[] (0 keys)|
+[singlestore] paged preview => |[] (0 keys)|
 [sqlite] no order by => |[] (0 keys)|
 [sqlite] simple => |[a asc=true] (1 keys)|
 [sqlite] desc then bare => |[a asc=false ; b asc=true] (2 keys)|

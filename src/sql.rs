@@ -4837,7 +4837,10 @@ fn parsed_as_run(engine: Engine, sql: &str) -> Parsed {
     // expanded below ([`executed_tokens`]), and here as MySQL runs it, with the
     // comment ignored -- and held unreadable as well. MariaDB reads it expanded
     // only, which is what it runs.
-    let calls = match engine == Engine::MySql && runs_mariadb_comment(dialect.as_ref(), sql) {
+    // SingleStore shares the parser. Keep both readings there too.
+    let calls = match matches!(engine, Engine::MySql | Engine::SingleStore)
+        && runs_mariadb_comment(dialect.as_ref(), sql)
+    {
         true => {
             let ignored =
                 SqlParser::parse_sql(dialect.as_ref(), sql).map_or(Verdict::READ, |statements| {
@@ -7476,7 +7479,10 @@ impl Leaves {
 /// statement, a table lock or an account statement: MySQL and MariaDB do,
 /// so the transaction a Manual switch is holding ends with one.
 pub(crate) fn implicitly_commits(engine: Engine) -> bool {
-    matches!(engine, Engine::MySql | Engine::MariaDb)
+    matches!(
+        engine,
+        Engine::MySql | Engine::MariaDb | Engine::SingleStore
+    )
 }
 
 /// What a `SET` does to the session's transaction, read off its text:
@@ -15968,7 +15974,10 @@ DELIMITER ;";
                             .unwrap_or_else(|| panic!("{engine:?}: no read back of {one}"));
                         assert!(is_generated_select(engine, &read), "{engine:?}: {read}");
                     }
-                    if matches!(engine, Engine::MySql | Engine::MariaDb) {
+                    if matches!(
+                        engine,
+                        Engine::MySql | Engine::MariaDb | Engine::SingleStore
+                    ) {
                         assert_eq!(
                             written_table(engine, one),
                             Some(vec![schema.to_string(), table.to_string()]),
@@ -17381,6 +17390,12 @@ DELIMITER ;";
             "INSERT INTO t VALUES (1) /*M!100100 , (2) */",
         ] {
             let mysql = classify(Engine::MySql, sql);
+            let singlestore = classify(Engine::SingleStore, sql);
+            assert!(
+                singlestore.destructive.contains(&Destructive::Unreadable),
+                "{sql}"
+            );
+            assert!(singlestore.mode >= mysql.mode, "{sql}");
             let mariadb = classify(Engine::MariaDb, sql);
             assert!(
                 mysql.destructive.contains(&Destructive::Unreadable),
@@ -17554,7 +17569,7 @@ DELIMITER ;";
         // the submission one it may lex otherwise (`lexes_apart`).
         for engine in sql_engines().filter(|engine| {
             !marker_engines().any(|marker| marker == *engine)
-                && *engine != Engine::MySql
+                && !matches!(engine, Engine::MySql | Engine::SingleStore)
                 && engine.spec().sql.parser_dialect != crate::db::ParserDialect::Generic
         }) {
             assert!(
@@ -17603,10 +17618,10 @@ DELIMITER ;";
             for sql in ["", "   \n\t"] {
                 assert!(is_plain_read(engine, sql), "{engine:?}: {sql:?}");
             }
-            // MySQL holds any marker unreadable, and Generic any comment that
-            // opens with one, since neither knows the server runs nothing.
+            // MySQL and SingleStore hold any marker unreadable, and Generic any comment that
+            // opens with one, since none knows the server runs nothing.
             match engine {
-                Engine::MySql | Engine::Generic | Engine::Oracle => {
+                Engine::MySql | Engine::SingleStore | Engine::Generic | Engine::Oracle => {
                     assert!(is_unreadable(engine, "/*M!*/"), "{engine:?}")
                 }
                 _ => assert!(is_plain_read(engine, "/*M!*/"), "{engine:?}"),

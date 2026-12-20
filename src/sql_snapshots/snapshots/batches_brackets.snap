@@ -49,6 +49,22 @@ source: src/sql_snapshots.rs
   |ROLLBACK|
   = write_on=true select=false classify=ReadOnly [] gate ro=None rw=None full=None bracket=true
 
+[singlestore] all_or_nothing
+  |BEGIN|
+  = write_on=true select=false classify=ReadOnly [] gate ro=None rw=None full=None bracket=true
+
+[singlestore] transaction_start
+  |BEGIN|
+  = write_on=true select=false classify=ReadOnly [] gate ro=None rw=None full=None bracket=true
+
+[singlestore] COMMIT
+  |COMMIT|
+  = write_on=true select=false classify=ReadOnly [] gate ro=None rw=None full=None bracket=true
+
+[singlestore] ROLLBACK
+  |ROLLBACK|
+  = write_on=true select=false classify=ReadOnly [] gate ro=None rw=None full=None bracket=true
+
 [sqlite] all_or_nothing
   |BEGIN|
   = write_on=true select=false classify=ReadOnly [] gate ro=None rw=None full=None bracket=true

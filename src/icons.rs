@@ -132,6 +132,7 @@ const ICONS: &[(&str, &IconData)] = &[
     ("icons/download.svg", icondata_lu::LuDownload),
     ("icons/engine-postgres.svg", icondata_si::SiPostgresql),
     ("icons/engine-mysql.svg", icondata_si::SiMysql),
+    ("icons/engine-singlestore.svg", icondata_si::SiSinglestore),
     ("icons/engine-mariadb.svg", icondata_si::SiMariadb),
     ("icons/engine-sqlite.svg", icondata_si::SiSqlite),
     ("icons/engine-turso.svg", icondata_si::SiTurso),
