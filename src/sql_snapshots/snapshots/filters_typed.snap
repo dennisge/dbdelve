@@ -2162,6 +2162,726 @@ source: src/sql_snapshots.rs
   |SELECT * FROM `public`.`accounts` WHERE `Name` = '' LIMIT 1000|
   = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
 
+[singlestore] Equals none · ok
+  |SELECT * FROM `public`.`accounts` WHERE `Name` = 'ok' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Equals none · 李小龍 ünï 😀
+  |SELECT * FROM `public`.`accounts` WHERE `Name` = '李小龍 ünï 😀' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Equals none · 0xDEADbeef
+  |SELECT * FROM `public`.`accounts` WHERE `Name` = '0xDEADbeef' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Equals none · 2024-01-02 03:04:05.123
+  |SELECT * FROM `public`.`accounts` WHERE `Name` = '2024-01-02 03:04:05.123' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Equals none · 42
+  |SELECT * FROM `public`.`accounts` WHERE `Name` = '42' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Equals varchar(20) · ok
+  |SELECT * FROM `public`.`accounts` WHERE `Name` = 'ok' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Equals varchar(20) · 李小龍 ünï 😀
+  |SELECT * FROM `public`.`accounts` WHERE `Name` = '李小龍 ünï 😀' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Equals varchar(20) · 0xDEADbeef
+  |SELECT * FROM `public`.`accounts` WHERE `Name` = '0xDEADbeef' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Equals varchar(20) · 2024-01-02 03:04:05.123
+  |SELECT * FROM `public`.`accounts` WHERE `Name` = '2024-01-02 03:04:05.123' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Equals varchar(20) · 42
+  |SELECT * FROM `public`.`accounts` WHERE `Name` = '42' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Equals nvarchar(20) · ok
+  |SELECT * FROM `public`.`accounts` WHERE `Name` = 'ok' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Equals nvarchar(20) · 李小龍 ünï 😀
+  |SELECT * FROM `public`.`accounts` WHERE `Name` = '李小龍 ünï 😀' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Equals nvarchar(20) · 0xDEADbeef
+  |SELECT * FROM `public`.`accounts` WHERE `Name` = '0xDEADbeef' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Equals nvarchar(20) · 2024-01-02 03:04:05.123
+  |SELECT * FROM `public`.`accounts` WHERE `Name` = '2024-01-02 03:04:05.123' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Equals nvarchar(20) · 42
+  |SELECT * FROM `public`.`accounts` WHERE `Name` = '42' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Equals int · ok
+  |SELECT * FROM `public`.`accounts` WHERE `Name` = 'ok' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Equals int · 李小龍 ünï 😀
+  |SELECT * FROM `public`.`accounts` WHERE `Name` = '李小龍 ünï 😀' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Equals int · 0xDEADbeef
+  |SELECT * FROM `public`.`accounts` WHERE `Name` = '0xDEADbeef' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Equals int · 2024-01-02 03:04:05.123
+  |SELECT * FROM `public`.`accounts` WHERE `Name` = '2024-01-02 03:04:05.123' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Equals int · 42
+  |SELECT * FROM `public`.`accounts` WHERE `Name` = '42' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Equals bit · ok
+  |SELECT * FROM `public`.`accounts` WHERE `Name` = 'ok' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Equals bit · 李小龍 ünï 😀
+  |SELECT * FROM `public`.`accounts` WHERE `Name` = '李小龍 ünï 😀' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Equals bit · 0xDEADbeef
+  |SELECT * FROM `public`.`accounts` WHERE `Name` = '0xDEADbeef' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Equals bit · 2024-01-02 03:04:05.123
+  |SELECT * FROM `public`.`accounts` WHERE `Name` = '2024-01-02 03:04:05.123' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Equals bit · 42
+  |SELECT * FROM `public`.`accounts` WHERE `Name` = '42' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Equals datetime · ok
+  |SELECT * FROM `public`.`accounts` WHERE `Name` = 'ok' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Equals datetime · 李小龍 ünï 😀
+  |SELECT * FROM `public`.`accounts` WHERE `Name` = '李小龍 ünï 😀' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Equals datetime · 0xDEADbeef
+  |SELECT * FROM `public`.`accounts` WHERE `Name` = '0xDEADbeef' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Equals datetime · 2024-01-02 03:04:05.123
+  |SELECT * FROM `public`.`accounts` WHERE `Name` = '2024-01-02 03:04:05.123' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Equals datetime · 42
+  |SELECT * FROM `public`.`accounts` WHERE `Name` = '42' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Equals date · ok
+  |SELECT * FROM `public`.`accounts` WHERE `Name` = 'ok' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Equals date · 李小龍 ünï 😀
+  |SELECT * FROM `public`.`accounts` WHERE `Name` = '李小龍 ünï 😀' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Equals date · 0xDEADbeef
+  |SELECT * FROM `public`.`accounts` WHERE `Name` = '0xDEADbeef' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Equals date · 2024-01-02 03:04:05.123
+  |SELECT * FROM `public`.`accounts` WHERE `Name` = '2024-01-02 03:04:05.123' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Equals date · 42
+  |SELECT * FROM `public`.`accounts` WHERE `Name` = '42' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Equals varbinary(16) · ok
+  |SELECT * FROM `public`.`accounts` WHERE `Name` = 'ok' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Equals varbinary(16) · 李小龍 ünï 😀
+  |SELECT * FROM `public`.`accounts` WHERE `Name` = '李小龍 ünï 😀' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Equals varbinary(16) · 0xDEADbeef
+  |SELECT * FROM `public`.`accounts` WHERE `Name` = '0xDEADbeef' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Equals varbinary(16) · 2024-01-02 03:04:05.123
+  |SELECT * FROM `public`.`accounts` WHERE `Name` = '2024-01-02 03:04:05.123' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Equals varbinary(16) · 42
+  |SELECT * FROM `public`.`accounts` WHERE `Name` = '42' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Equals uniqueidentifier · ok
+  |SELECT * FROM `public`.`accounts` WHERE `Name` = 'ok' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Equals uniqueidentifier · 李小龍 ünï 😀
+  |SELECT * FROM `public`.`accounts` WHERE `Name` = '李小龍 ünï 😀' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Equals uniqueidentifier · 0xDEADbeef
+  |SELECT * FROM `public`.`accounts` WHERE `Name` = '0xDEADbeef' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Equals uniqueidentifier · 2024-01-02 03:04:05.123
+  |SELECT * FROM `public`.`accounts` WHERE `Name` = '2024-01-02 03:04:05.123' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Equals uniqueidentifier · 42
+  |SELECT * FROM `public`.`accounts` WHERE `Name` = '42' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Equals bytea · ok
+  |SELECT * FROM `public`.`accounts` WHERE `Name` = 'ok' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Equals bytea · 李小龍 ünï 😀
+  |SELECT * FROM `public`.`accounts` WHERE `Name` = '李小龍 ünï 😀' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Equals bytea · 0xDEADbeef
+  |SELECT * FROM `public`.`accounts` WHERE `Name` = '0xDEADbeef' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Equals bytea · 2024-01-02 03:04:05.123
+  |SELECT * FROM `public`.`accounts` WHERE `Name` = '2024-01-02 03:04:05.123' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Equals bytea · 42
+  |SELECT * FROM `public`.`accounts` WHERE `Name` = '42' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] NotEquals none · ok
+  |SELECT * FROM `public`.`accounts` WHERE `Name` <> 'ok' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] NotEquals none · 李小龍 ünï 😀
+  |SELECT * FROM `public`.`accounts` WHERE `Name` <> '李小龍 ünï 😀' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] NotEquals none · 0xDEADbeef
+  |SELECT * FROM `public`.`accounts` WHERE `Name` <> '0xDEADbeef' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] NotEquals none · 2024-01-02 03:04:05.123
+  |SELECT * FROM `public`.`accounts` WHERE `Name` <> '2024-01-02 03:04:05.123' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] NotEquals none · 42
+  |SELECT * FROM `public`.`accounts` WHERE `Name` <> '42' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] NotEquals varchar(20) · ok
+  |SELECT * FROM `public`.`accounts` WHERE `Name` <> 'ok' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] NotEquals varchar(20) · 李小龍 ünï 😀
+  |SELECT * FROM `public`.`accounts` WHERE `Name` <> '李小龍 ünï 😀' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] NotEquals varchar(20) · 0xDEADbeef
+  |SELECT * FROM `public`.`accounts` WHERE `Name` <> '0xDEADbeef' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] NotEquals varchar(20) · 2024-01-02 03:04:05.123
+  |SELECT * FROM `public`.`accounts` WHERE `Name` <> '2024-01-02 03:04:05.123' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] NotEquals varchar(20) · 42
+  |SELECT * FROM `public`.`accounts` WHERE `Name` <> '42' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] NotEquals nvarchar(20) · ok
+  |SELECT * FROM `public`.`accounts` WHERE `Name` <> 'ok' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] NotEquals nvarchar(20) · 李小龍 ünï 😀
+  |SELECT * FROM `public`.`accounts` WHERE `Name` <> '李小龍 ünï 😀' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] NotEquals nvarchar(20) · 0xDEADbeef
+  |SELECT * FROM `public`.`accounts` WHERE `Name` <> '0xDEADbeef' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] NotEquals nvarchar(20) · 2024-01-02 03:04:05.123
+  |SELECT * FROM `public`.`accounts` WHERE `Name` <> '2024-01-02 03:04:05.123' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] NotEquals nvarchar(20) · 42
+  |SELECT * FROM `public`.`accounts` WHERE `Name` <> '42' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] NotEquals int · ok
+  |SELECT * FROM `public`.`accounts` WHERE `Name` <> 'ok' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] NotEquals int · 李小龍 ünï 😀
+  |SELECT * FROM `public`.`accounts` WHERE `Name` <> '李小龍 ünï 😀' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] NotEquals int · 0xDEADbeef
+  |SELECT * FROM `public`.`accounts` WHERE `Name` <> '0xDEADbeef' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] NotEquals int · 2024-01-02 03:04:05.123
+  |SELECT * FROM `public`.`accounts` WHERE `Name` <> '2024-01-02 03:04:05.123' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] NotEquals int · 42
+  |SELECT * FROM `public`.`accounts` WHERE `Name` <> '42' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] NotEquals bit · ok
+  |SELECT * FROM `public`.`accounts` WHERE `Name` <> 'ok' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] NotEquals bit · 李小龍 ünï 😀
+  |SELECT * FROM `public`.`accounts` WHERE `Name` <> '李小龍 ünï 😀' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] NotEquals bit · 0xDEADbeef
+  |SELECT * FROM `public`.`accounts` WHERE `Name` <> '0xDEADbeef' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] NotEquals bit · 2024-01-02 03:04:05.123
+  |SELECT * FROM `public`.`accounts` WHERE `Name` <> '2024-01-02 03:04:05.123' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] NotEquals bit · 42
+  |SELECT * FROM `public`.`accounts` WHERE `Name` <> '42' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] NotEquals datetime · ok
+  |SELECT * FROM `public`.`accounts` WHERE `Name` <> 'ok' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] NotEquals datetime · 李小龍 ünï 😀
+  |SELECT * FROM `public`.`accounts` WHERE `Name` <> '李小龍 ünï 😀' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] NotEquals datetime · 0xDEADbeef
+  |SELECT * FROM `public`.`accounts` WHERE `Name` <> '0xDEADbeef' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] NotEquals datetime · 2024-01-02 03:04:05.123
+  |SELECT * FROM `public`.`accounts` WHERE `Name` <> '2024-01-02 03:04:05.123' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] NotEquals datetime · 42
+  |SELECT * FROM `public`.`accounts` WHERE `Name` <> '42' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] NotEquals date · ok
+  |SELECT * FROM `public`.`accounts` WHERE `Name` <> 'ok' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] NotEquals date · 李小龍 ünï 😀
+  |SELECT * FROM `public`.`accounts` WHERE `Name` <> '李小龍 ünï 😀' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] NotEquals date · 0xDEADbeef
+  |SELECT * FROM `public`.`accounts` WHERE `Name` <> '0xDEADbeef' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] NotEquals date · 2024-01-02 03:04:05.123
+  |SELECT * FROM `public`.`accounts` WHERE `Name` <> '2024-01-02 03:04:05.123' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] NotEquals date · 42
+  |SELECT * FROM `public`.`accounts` WHERE `Name` <> '42' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] NotEquals varbinary(16) · ok
+  |SELECT * FROM `public`.`accounts` WHERE `Name` <> 'ok' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] NotEquals varbinary(16) · 李小龍 ünï 😀
+  |SELECT * FROM `public`.`accounts` WHERE `Name` <> '李小龍 ünï 😀' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] NotEquals varbinary(16) · 0xDEADbeef
+  |SELECT * FROM `public`.`accounts` WHERE `Name` <> '0xDEADbeef' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] NotEquals varbinary(16) · 2024-01-02 03:04:05.123
+  |SELECT * FROM `public`.`accounts` WHERE `Name` <> '2024-01-02 03:04:05.123' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] NotEquals varbinary(16) · 42
+  |SELECT * FROM `public`.`accounts` WHERE `Name` <> '42' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] NotEquals uniqueidentifier · ok
+  |SELECT * FROM `public`.`accounts` WHERE `Name` <> 'ok' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] NotEquals uniqueidentifier · 李小龍 ünï 😀
+  |SELECT * FROM `public`.`accounts` WHERE `Name` <> '李小龍 ünï 😀' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] NotEquals uniqueidentifier · 0xDEADbeef
+  |SELECT * FROM `public`.`accounts` WHERE `Name` <> '0xDEADbeef' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] NotEquals uniqueidentifier · 2024-01-02 03:04:05.123
+  |SELECT * FROM `public`.`accounts` WHERE `Name` <> '2024-01-02 03:04:05.123' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] NotEquals uniqueidentifier · 42
+  |SELECT * FROM `public`.`accounts` WHERE `Name` <> '42' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] NotEquals bytea · ok
+  |SELECT * FROM `public`.`accounts` WHERE `Name` <> 'ok' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] NotEquals bytea · 李小龍 ünï 😀
+  |SELECT * FROM `public`.`accounts` WHERE `Name` <> '李小龍 ünï 😀' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] NotEquals bytea · 0xDEADbeef
+  |SELECT * FROM `public`.`accounts` WHERE `Name` <> '0xDEADbeef' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] NotEquals bytea · 2024-01-02 03:04:05.123
+  |SELECT * FROM `public`.`accounts` WHERE `Name` <> '2024-01-02 03:04:05.123' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] NotEquals bytea · 42
+  |SELECT * FROM `public`.`accounts` WHERE `Name` <> '42' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Contains none · ok
+  |SELECT * FROM `public`.`accounts` WHERE `Name` LIKE '%ok%' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Contains none · 李小龍 ünï 😀
+  |SELECT * FROM `public`.`accounts` WHERE `Name` LIKE '%李小龍 ünï 😀%' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Contains none · 0xDEADbeef
+  |SELECT * FROM `public`.`accounts` WHERE `Name` LIKE '%0xDEADbeef%' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Contains none · 2024-01-02 03:04:05.123
+  |SELECT * FROM `public`.`accounts` WHERE `Name` LIKE '%2024-01-02 03:04:05.123%' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Contains none · 42
+  |SELECT * FROM `public`.`accounts` WHERE `Name` LIKE '%42%' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Contains varchar(20) · ok
+  |SELECT * FROM `public`.`accounts` WHERE `Name` LIKE '%ok%' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Contains varchar(20) · 李小龍 ünï 😀
+  |SELECT * FROM `public`.`accounts` WHERE `Name` LIKE '%李小龍 ünï 😀%' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Contains varchar(20) · 0xDEADbeef
+  |SELECT * FROM `public`.`accounts` WHERE `Name` LIKE '%0xDEADbeef%' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Contains varchar(20) · 2024-01-02 03:04:05.123
+  |SELECT * FROM `public`.`accounts` WHERE `Name` LIKE '%2024-01-02 03:04:05.123%' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Contains varchar(20) · 42
+  |SELECT * FROM `public`.`accounts` WHERE `Name` LIKE '%42%' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Contains nvarchar(20) · ok
+  |SELECT * FROM `public`.`accounts` WHERE `Name` LIKE '%ok%' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Contains nvarchar(20) · 李小龍 ünï 😀
+  |SELECT * FROM `public`.`accounts` WHERE `Name` LIKE '%李小龍 ünï 😀%' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Contains nvarchar(20) · 0xDEADbeef
+  |SELECT * FROM `public`.`accounts` WHERE `Name` LIKE '%0xDEADbeef%' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Contains nvarchar(20) · 2024-01-02 03:04:05.123
+  |SELECT * FROM `public`.`accounts` WHERE `Name` LIKE '%2024-01-02 03:04:05.123%' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Contains nvarchar(20) · 42
+  |SELECT * FROM `public`.`accounts` WHERE `Name` LIKE '%42%' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Contains int · ok
+  |SELECT * FROM `public`.`accounts` WHERE `Name` LIKE '%ok%' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Contains int · 李小龍 ünï 😀
+  |SELECT * FROM `public`.`accounts` WHERE `Name` LIKE '%李小龍 ünï 😀%' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Contains int · 0xDEADbeef
+  |SELECT * FROM `public`.`accounts` WHERE `Name` LIKE '%0xDEADbeef%' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Contains int · 2024-01-02 03:04:05.123
+  |SELECT * FROM `public`.`accounts` WHERE `Name` LIKE '%2024-01-02 03:04:05.123%' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Contains int · 42
+  |SELECT * FROM `public`.`accounts` WHERE `Name` LIKE '%42%' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Contains bit · ok
+  |SELECT * FROM `public`.`accounts` WHERE `Name` LIKE '%ok%' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Contains bit · 李小龍 ünï 😀
+  |SELECT * FROM `public`.`accounts` WHERE `Name` LIKE '%李小龍 ünï 😀%' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Contains bit · 0xDEADbeef
+  |SELECT * FROM `public`.`accounts` WHERE `Name` LIKE '%0xDEADbeef%' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Contains bit · 2024-01-02 03:04:05.123
+  |SELECT * FROM `public`.`accounts` WHERE `Name` LIKE '%2024-01-02 03:04:05.123%' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Contains bit · 42
+  |SELECT * FROM `public`.`accounts` WHERE `Name` LIKE '%42%' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Contains datetime · ok
+  |SELECT * FROM `public`.`accounts` WHERE `Name` LIKE '%ok%' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Contains datetime · 李小龍 ünï 😀
+  |SELECT * FROM `public`.`accounts` WHERE `Name` LIKE '%李小龍 ünï 😀%' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Contains datetime · 0xDEADbeef
+  |SELECT * FROM `public`.`accounts` WHERE `Name` LIKE '%0xDEADbeef%' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Contains datetime · 2024-01-02 03:04:05.123
+  |SELECT * FROM `public`.`accounts` WHERE `Name` LIKE '%2024-01-02 03:04:05.123%' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Contains datetime · 42
+  |SELECT * FROM `public`.`accounts` WHERE `Name` LIKE '%42%' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Contains date · ok
+  |SELECT * FROM `public`.`accounts` WHERE `Name` LIKE '%ok%' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Contains date · 李小龍 ünï 😀
+  |SELECT * FROM `public`.`accounts` WHERE `Name` LIKE '%李小龍 ünï 😀%' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Contains date · 0xDEADbeef
+  |SELECT * FROM `public`.`accounts` WHERE `Name` LIKE '%0xDEADbeef%' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Contains date · 2024-01-02 03:04:05.123
+  |SELECT * FROM `public`.`accounts` WHERE `Name` LIKE '%2024-01-02 03:04:05.123%' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Contains date · 42
+  |SELECT * FROM `public`.`accounts` WHERE `Name` LIKE '%42%' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Contains varbinary(16) · ok
+  |SELECT * FROM `public`.`accounts` WHERE `Name` LIKE '%ok%' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Contains varbinary(16) · 李小龍 ünï 😀
+  |SELECT * FROM `public`.`accounts` WHERE `Name` LIKE '%李小龍 ünï 😀%' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Contains varbinary(16) · 0xDEADbeef
+  |SELECT * FROM `public`.`accounts` WHERE `Name` LIKE '%0xDEADbeef%' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Contains varbinary(16) · 2024-01-02 03:04:05.123
+  |SELECT * FROM `public`.`accounts` WHERE `Name` LIKE '%2024-01-02 03:04:05.123%' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Contains varbinary(16) · 42
+  |SELECT * FROM `public`.`accounts` WHERE `Name` LIKE '%42%' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Contains uniqueidentifier · ok
+  |SELECT * FROM `public`.`accounts` WHERE `Name` LIKE '%ok%' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Contains uniqueidentifier · 李小龍 ünï 😀
+  |SELECT * FROM `public`.`accounts` WHERE `Name` LIKE '%李小龍 ünï 😀%' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Contains uniqueidentifier · 0xDEADbeef
+  |SELECT * FROM `public`.`accounts` WHERE `Name` LIKE '%0xDEADbeef%' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Contains uniqueidentifier · 2024-01-02 03:04:05.123
+  |SELECT * FROM `public`.`accounts` WHERE `Name` LIKE '%2024-01-02 03:04:05.123%' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Contains uniqueidentifier · 42
+  |SELECT * FROM `public`.`accounts` WHERE `Name` LIKE '%42%' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Contains bytea · ok
+  |SELECT * FROM `public`.`accounts` WHERE `Name` LIKE '%ok%' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Contains bytea · 李小龍 ünï 😀
+  |SELECT * FROM `public`.`accounts` WHERE `Name` LIKE '%李小龍 ünï 😀%' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Contains bytea · 0xDEADbeef
+  |SELECT * FROM `public`.`accounts` WHERE `Name` LIKE '%0xDEADbeef%' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Contains bytea · 2024-01-02 03:04:05.123
+  |SELECT * FROM `public`.`accounts` WHERE `Name` LIKE '%2024-01-02 03:04:05.123%' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Contains bytea · 42
+  |SELECT * FROM `public`.`accounts` WHERE `Name` LIKE '%42%' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] InList none · 1, 2
+  |SELECT * FROM `public`.`accounts` WHERE `Name` IN ('1', '2') LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] InList varchar(20) · 1, 2
+  |SELECT * FROM `public`.`accounts` WHERE `Name` IN ('1', '2') LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] InList nvarchar(20) · 1, 2
+  |SELECT * FROM `public`.`accounts` WHERE `Name` IN ('1', '2') LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] InList int · 1, 2
+  |SELECT * FROM `public`.`accounts` WHERE `Name` IN ('1', '2') LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] InList bit · 1, 2
+  |SELECT * FROM `public`.`accounts` WHERE `Name` IN ('1', '2') LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] InList datetime · 1, 2
+  |SELECT * FROM `public`.`accounts` WHERE `Name` IN ('1', '2') LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] InList date · 1, 2
+  |SELECT * FROM `public`.`accounts` WHERE `Name` IN ('1', '2') LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] InList varbinary(16) · 1, 2
+  |SELECT * FROM `public`.`accounts` WHERE `Name` IN ('1', '2') LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] InList uniqueidentifier · 1, 2
+  |SELECT * FROM `public`.`accounts` WHERE `Name` IN ('1', '2') LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] InList bytea · 1, 2
+  |SELECT * FROM `public`.`accounts` WHERE `Name` IN ('1', '2') LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Between none · 1..9
+  |SELECT * FROM `public`.`accounts` WHERE `Name` BETWEEN '1' AND '9' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Between varchar(20) · 1..9
+  |SELECT * FROM `public`.`accounts` WHERE `Name` BETWEEN '1' AND '9' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Between nvarchar(20) · 1..9
+  |SELECT * FROM `public`.`accounts` WHERE `Name` BETWEEN '1' AND '9' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Between int · 1..9
+  |SELECT * FROM `public`.`accounts` WHERE `Name` BETWEEN '1' AND '9' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Between bit · 1..9
+  |SELECT * FROM `public`.`accounts` WHERE `Name` BETWEEN '1' AND '9' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Between datetime · 1..9
+  |SELECT * FROM `public`.`accounts` WHERE `Name` BETWEEN '1' AND '9' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Between date · 1..9
+  |SELECT * FROM `public`.`accounts` WHERE `Name` BETWEEN '1' AND '9' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Between varbinary(16) · 1..9
+  |SELECT * FROM `public`.`accounts` WHERE `Name` BETWEEN '1' AND '9' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Between uniqueidentifier · 1..9
+  |SELECT * FROM `public`.`accounts` WHERE `Name` BETWEEN '1' AND '9' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] Between bytea · 1..9
+  |SELECT * FROM `public`.`accounts` WHERE `Name` BETWEEN '1' AND '9' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] IsEmpty none · 
+  |SELECT * FROM `public`.`accounts` WHERE `Name` = '' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] IsEmpty varchar(20) · 
+  |SELECT * FROM `public`.`accounts` WHERE `Name` = '' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] IsEmpty nvarchar(20) · 
+  |SELECT * FROM `public`.`accounts` WHERE `Name` = '' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] IsEmpty int · 
+  |SELECT * FROM `public`.`accounts` WHERE `Name` = '' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] IsEmpty bit · 
+  |SELECT * FROM `public`.`accounts` WHERE `Name` = '' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] IsEmpty datetime · 
+  |SELECT * FROM `public`.`accounts` WHERE `Name` = '' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] IsEmpty date · 
+  |SELECT * FROM `public`.`accounts` WHERE `Name` = '' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] IsEmpty varbinary(16) · 
+  |SELECT * FROM `public`.`accounts` WHERE `Name` = '' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] IsEmpty uniqueidentifier · 
+  |SELECT * FROM `public`.`accounts` WHERE `Name` = '' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] IsEmpty bytea · 
+  |SELECT * FROM `public`.`accounts` WHERE `Name` = '' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
 [sqlite] Equals none · ok
   |SELECT * FROM "public"."accounts" WHERE "Name" = 'ok' LIMIT 1000|
   = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None

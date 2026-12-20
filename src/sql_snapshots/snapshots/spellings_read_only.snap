@@ -7,6 +7,8 @@ source: src/sql_snapshots.rs
 [mysql] read_only=false => |SET SESSION TRANSACTION READ WRITE|
 [mariadb] read_only=true => |SET SESSION TRANSACTION READ ONLY|
 [mariadb] read_only=false => |SET SESSION TRANSACTION READ WRITE|
+[singlestore] read_only=true => (none)
+[singlestore] read_only=false => (none)
 [sqlite] read_only=true => (none)
 [sqlite] read_only=false => (none)
 [turso] read_only=true => (none)

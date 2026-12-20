@@ -19,6 +19,12 @@ source: src/sql_snapshots.rs
 [mariadb] database => |Optional|
 [mariadb] user => |Required|
 [mariadb] path => |/path/to/app.sqlite|
+[singlestore] name => |Named after the database|
+[singlestore] host => |localhost|
+[singlestore] port => |3306|
+[singlestore] database => |Optional|
+[singlestore] user => |Required|
+[singlestore] path => |/path/to/app.sqlite|
 [sqlite] name => |Named after the file|
 [sqlite] host => |localhost|
 [sqlite] port => ||

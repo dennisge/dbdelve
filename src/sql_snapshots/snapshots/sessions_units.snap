@@ -36,6 +36,17 @@ source: src/sql_snapshots.rs
 [mariadb] batch_counts => |ok|
 [mariadb] batch_repeats 0 => |ok|
 [mariadb] batch_repeats 10 at SELECT 2 => |ok|
+[singlestore] statement 0..8 => |SELECT 1|
+[singlestore] statement 10..18 => |SELECT 2|
+[singlestore] queued 0..8 => |SELECT 1|
+[singlestore] queued 10..18 => |SELECT 2|
+[singlestore] queued in 0..9 0..8 => |SELECT 1|
+[singlestore] expected_sets => |1|
+[singlestore] split_reads => (none)
+[singlestore] one_batch => |SELECT 1; SELECT 2|
+[singlestore] batch_counts => |ok|
+[singlestore] batch_repeats 0 => |ok|
+[singlestore] batch_repeats 10 at SELECT 2 => |ok|
 [sqlite] statement 0..8 => |SELECT 1|
 [sqlite] statement 10..18 => |SELECT 2|
 [sqlite] queued 0..8 => |SELECT 1|
@@ -170,6 +181,17 @@ source: src/sql_snapshots.rs
 [mariadb] batch_counts => |ok|
 [mariadb] batch_repeats 0 => |ok|
 [mariadb] batch_repeats 13 at SELECT 2 => |ok|
+[singlestore] statement 0..8 => |SELECT 1|
+[singlestore] statement 10..26 => |GO\u{a}SELECT 2\u{a}GO 2|
+[singlestore] queued 0..8 => |SELECT 1|
+[singlestore] queued 10..26 => |GO\u{a}SELECT 2\u{a}GO 2|
+[singlestore] queued in 0..9 0..8 => |SELECT 1|
+[singlestore] expected_sets => |1|
+[singlestore] split_reads => (none)
+[singlestore] one_batch => |SELECT 1;\u{a}GO\u{a}SELECT 2\u{a}GO 2\u{a}|
+[singlestore] batch_counts => |ok|
+[singlestore] batch_repeats 0 => |ok|
+[singlestore] batch_repeats 13 at SELECT 2 => |ok|
 [sqlite] statement 0..8 => |SELECT 1|
 [sqlite] statement 10..26 => |GO\u{a}SELECT 2\u{a}GO 2|
 [sqlite] queued 0..8 => |SELECT 1|
@@ -311,6 +333,15 @@ source: src/sql_snapshots.rs
 [mariadb] batch_counts => |ok|
 [mariadb] batch_repeats 0 => |ok|
 [mariadb] batch_repeats 18 at SELECT 2 => |ok|
+[singlestore] statement 0..26 => |SELECT 'GO'\u{a}-- GO\u{a}SELECT 2|
+[singlestore] queued 0..26 => |SELECT 'GO'\u{a}-- GO\u{a}SELECT 2|
+[singlestore] queued in 0..9 0..26 => |SELECT 'GO'\u{a}-- GO\u{a}SELECT 2|
+[singlestore] expected_sets => |1|
+[singlestore] split_reads => (none)
+[singlestore] one_batch => |SELECT 'GO'\u{a}-- GO\u{a}SELECT 2|
+[singlestore] batch_counts => |ok|
+[singlestore] batch_repeats 0 => |ok|
+[singlestore] batch_repeats 18 at SELECT 2 => |ok|
 [sqlite] statement 0..26 => |SELECT 'GO'\u{a}-- GO\u{a}SELECT 2|
 [sqlite] queued 0..26 => |SELECT 'GO'\u{a}-- GO\u{a}SELECT 2|
 [sqlite] queued in 0..9 0..26 => |SELECT 'GO'\u{a}-- GO\u{a}SELECT 2|
@@ -427,6 +458,15 @@ source: src/sql_snapshots.rs
 [mariadb] batch_counts => |ok|
 [mariadb] batch_repeats 0 => |ok|
 [mariadb] batch_repeats 11 at the end => |ok|
+[singlestore] statement 0..11 => |SELECT 1\u{a}GO|
+[singlestore] queued 0..11 => |SELECT 1\u{a}GO|
+[singlestore] queued in 0..9 0..11 => |SELECT 1\u{a}GO|
+[singlestore] expected_sets => |1|
+[singlestore] split_reads => (none)
+[singlestore] one_batch => |SELECT 1\u{a}GO|
+[singlestore] batch_counts => |ok|
+[singlestore] batch_repeats 0 => |ok|
+[singlestore] batch_repeats 11 at the end => |ok|
 [sqlite] statement 0..11 => |SELECT 1\u{a}GO|
 [sqlite] queued 0..11 => |SELECT 1\u{a}GO|
 [sqlite] queued in 0..9 0..11 => |SELECT 1\u{a}GO|
@@ -556,6 +596,19 @@ source: src/sql_snapshots.rs
 [mariadb] batch_counts => |ok|
 [mariadb] batch_repeats 0 => |ok|
 [mariadb] batch_repeats 46 at the end => |ok|
+[singlestore] statement 0..26 => |IF 1=1 BEGIN DELETE FROM t|
+[singlestore] statement 28..41 => |DELETE FROM u|
+[singlestore] statement 43..46 => |END|
+[singlestore] queued 0..26 => |IF 1=1 BEGIN DELETE FROM t|
+[singlestore] queued 28..41 => |DELETE FROM u|
+[singlestore] queued 43..46 => |END|
+[singlestore] queued in 0..9 0..26 => |IF 1=1 BEGIN DELETE FROM t|
+[singlestore] expected_sets => |1|
+[singlestore] split_reads => (none)
+[singlestore] one_batch => |IF 1=1 BEGIN DELETE FROM t; DELETE FROM u; END|
+[singlestore] batch_counts => |ok|
+[singlestore] batch_repeats 0 => |ok|
+[singlestore] batch_repeats 46 at the end => |ok|
 [sqlite] statement 0..26 => |IF 1=1 BEGIN DELETE FROM t|
 [sqlite] statement 28..41 => |DELETE FROM u|
 [sqlite] statement 43..46 => |END|
@@ -700,6 +753,17 @@ source: src/sql_snapshots.rs
 [mariadb] batch_counts => |ok|
 [mariadb] batch_repeats 0 => |ok|
 [mariadb] batch_repeats 51 at the end => |ok|
+[singlestore] statement 0..18 => |DECLARE @x int = 1|
+[singlestore] statement 20..46 => |SELECT @x\u{a}GO\u{a}SELECT * FROM|
+[singlestore] queued 0..18 => |DECLARE @x int = 1|
+[singlestore] queued 20..46 => |SELECT @x\u{a}GO\u{a}SELECT * FROM|
+[singlestore] queued in 0..9 0..18 => |DECLARE @x int = 1|
+[singlestore] expected_sets => |1|
+[singlestore] split_reads => (none)
+[singlestore] one_batch => |DECLARE @x int = 1;\u{a}SELECT @x\u{a}GO\u{a}SELECT * FROM #tmp|
+[singlestore] batch_counts => |ok|
+[singlestore] batch_repeats 0 => |ok|
+[singlestore] batch_repeats 51 at the end => |ok|
 [sqlite] statement 0..18 => |DECLARE @x int = 1|
 [sqlite] statement 20..51 => |SELECT @x\u{a}GO\u{a}SELECT * FROM #tmp|
 [sqlite] queued 0..18 => |DECLARE @x int = 1|
@@ -841,6 +905,15 @@ source: src/sql_snapshots.rs
 [mariadb] batch_counts => |ok|
 [mariadb] batch_repeats 0 => |ok|
 [mariadb] batch_repeats 20 at the end => |ok|
+[singlestore] statement => (none)
+[singlestore] queued => (none)
+[singlestore] queued in 0..9 => (none)
+[singlestore] expected_sets => |1|
+[singlestore] split_reads => (none)
+[singlestore] one_batch => |/* only a comment */|
+[singlestore] batch_counts => |ok|
+[singlestore] batch_repeats 0 => |ok|
+[singlestore] batch_repeats 20 at the end => |ok|
 [sqlite] statement => (none)
 [sqlite] queued => (none)
 [sqlite] queued in 0..9 => (none)
@@ -957,6 +1030,17 @@ source: src/sql_snapshots.rs
 [mariadb] batch_counts => |ok|
 [mariadb] batch_repeats 0 => |ok|
 [mariadb] batch_repeats 19 at SELECT 2 => |ok|
+[singlestore] statement 0..18 => |SELECT 'a\u{a}GO\u{a}b'\u{a}GO|
+[singlestore] statement 19..27 => |SELECT 2|
+[singlestore] queued 0..18 => |SELECT 'a\u{a}GO\u{a}b'\u{a}GO|
+[singlestore] queued 19..27 => |SELECT 2|
+[singlestore] queued in 0..9 0..18 => |SELECT 'a\u{a}GO\u{a}b'\u{a}GO|
+[singlestore] expected_sets => |1|
+[singlestore] split_reads => (none)
+[singlestore] one_batch => |SELECT 'a\u{a}GO\u{a}b'\u{a}GO\u{a}SELECT 2|
+[singlestore] batch_counts => |ok|
+[singlestore] batch_repeats 0 => |ok|
+[singlestore] batch_repeats 19 at SELECT 2 => |ok|
 [sqlite] statement 0..18 => |SELECT 'a\u{a}GO\u{a}b'\u{a}GO|
 [sqlite] statement 19..27 => |SELECT 2|
 [sqlite] queued 0..18 => |SELECT 'a\u{a}GO\u{a}b'\u{a}GO|
@@ -1109,6 +1193,17 @@ source: src/sql_snapshots.rs
 [mariadb] batch_counts => |ok|
 [mariadb] batch_repeats 0 => |ok|
 [mariadb] batch_repeats 21 at SELECT 2 => |ok|
+[singlestore] statement 9..20 => |SELECT 1\u{a}GO|
+[singlestore] statement 21..29 => |SELECT 2|
+[singlestore] queued 9..20 => |SELECT 1\u{a}GO|
+[singlestore] queued 21..29 => |SELECT 2|
+[singlestore] queued in 0..9 => (none)
+[singlestore] expected_sets => |1|
+[singlestore] split_reads => (none)
+[singlestore] one_batch => |/*\u{a}GO\u{a}*/\u{a}SELECT 1\u{a}GO\u{a}SELECT 2|
+[singlestore] batch_counts => |ok|
+[singlestore] batch_repeats 0 => |ok|
+[singlestore] batch_repeats 21 at SELECT 2 => |ok|
 [sqlite] statement 9..20 => |SELECT 1\u{a}GO|
 [sqlite] statement 21..29 => |SELECT 2|
 [sqlite] queued 9..20 => |SELECT 1\u{a}GO|
@@ -1254,6 +1349,17 @@ source: src/sql_snapshots.rs
 [mariadb] batch_counts => |ok|
 [mariadb] batch_repeats 0 => |ok|
 [mariadb] batch_repeats 36 at the end => |ok|
+[singlestore] statement 0..8 => |SELECT 1|
+[singlestore] statement 24..36 => |SELECT 'a;b'|
+[singlestore] queued 0..8 => |SELECT 1|
+[singlestore] queued 24..36 => |SELECT 'a;b'|
+[singlestore] queued in 0..9 0..8 => |SELECT 1|
+[singlestore] expected_sets => |1|
+[singlestore] split_reads => (none)
+[singlestore] one_batch => |SELECT 1 -- trailing\u{a};\u{a}\u{a}SELECT 'a;b'|
+[singlestore] batch_counts => |ok|
+[singlestore] batch_repeats 0 => |ok|
+[singlestore] batch_repeats 36 at the end => |ok|
 [sqlite] statement 0..8 => |SELECT 1|
 [sqlite] statement 24..36 => |SELECT 'a;b'|
 [sqlite] queued 0..8 => |SELECT 1|
@@ -1386,6 +1492,15 @@ source: src/sql_snapshots.rs
 [mariadb] batch_counts => |ok|
 [mariadb] batch_repeats 0 => |ok|
 [mariadb] batch_repeats 27 at the end => |ok|
+[singlestore] statement 0..27 => |db.a.find({})\u{a}db.b.find({})|
+[singlestore] queued 0..27 => |db.a.find({})\u{a}db.b.find({})|
+[singlestore] queued in 0..9 0..27 => |db.a.find({})\u{a}db.b.find({})|
+[singlestore] expected_sets => |1|
+[singlestore] split_reads => (none)
+[singlestore] one_batch => |db.a.find({})\u{a}db.b.find({})|
+[singlestore] batch_counts => |ok|
+[singlestore] batch_repeats 0 => |ok|
+[singlestore] batch_repeats 27 at the end => |ok|
 [sqlite] statement 0..27 => |db.a.find({})\u{a}db.b.find({})|
 [sqlite] queued 0..27 => |db.a.find({})\u{a}db.b.find({})|
 [sqlite] queued in 0..9 0..27 => |db.a.find({})\u{a}db.b.find({})|
@@ -1500,6 +1615,15 @@ source: src/sql_snapshots.rs
 [mariadb] batch_counts => |ok|
 [mariadb] batch_repeats 0 => |ok|
 [mariadb] batch_repeats 13 at the end => |ok|
+[singlestore] statement 0..5 => |GET a|
+[singlestore] queued 0..5 => |GET a|
+[singlestore] queued in 0..9 0..5 => |GET a|
+[singlestore] expected_sets => |1|
+[singlestore] split_reads => (none)
+[singlestore] one_batch => |GET a\u{a}SET b 1|
+[singlestore] batch_counts => |ok|
+[singlestore] batch_repeats 0 => |ok|
+[singlestore] batch_repeats 13 at the end => |ok|
 [sqlite] statement 0..5 => |GET a|
 [sqlite] queued 0..5 => |GET a|
 [sqlite] queued in 0..9 0..5 => |GET a|

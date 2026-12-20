@@ -194,6 +194,70 @@ source: src/sql_snapshots.rs
   |SELECT COUNT(*) FROM `public`.`accounts` WHERE `Name` = 'it''s'|
   = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
 
+[singlestore] no bars · preview
+  |SELECT * FROM `public`.`accounts` LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] no bars · count
+  |SELECT COUNT(*) FROM `public`.`accounts`|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] one equals · preview
+  |SELECT * FROM `public`.`accounts` WHERE `Name` = 'it''s' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] one equals · count
+  |SELECT COUNT(*) FROM `public`.`accounts` WHERE `Name` = 'it''s'|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] and · preview
+  |SELECT * FROM `public`.`accounts` WHERE (`Name` = 'it''s') AND (`n` > '5') LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] and · count
+  |SELECT COUNT(*) FROM `public`.`accounts` WHERE (`Name` = 'it''s') AND (`n` > '5')|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] or · preview
+  |SELECT * FROM `public`.`accounts` WHERE (`Name` = 'it''s') OR (`n` > '5') LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] or · count
+  |SELECT COUNT(*) FROM `public`.`accounts` WHERE (`Name` = 'it''s') OR (`n` > '5')|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] raw alone · preview
+  |SELECT * FROM `public`.`accounts` WHERE n > 1 LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] raw alone · count
+  |SELECT COUNT(*) FROM `public`.`accounts` WHERE n > 1|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] raw or equals · preview
+  |SELECT * FROM `public`.`accounts` WHERE (n > 1) OR (`Name` = 'ok') LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] raw or equals · count
+  |SELECT COUNT(*) FROM `public`.`accounts` WHERE (n > 1) OR (`Name` = 'ok')|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] and then or · preview
+  |SELECT * FROM `public`.`accounts` WHERE ((`Name` = 'it''s') AND (`n` > '5')) OR (`Name` LIKE '%z%') LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] and then or · count
+  |SELECT COUNT(*) FROM `public`.`accounts` WHERE ((`Name` = 'it''s') AND (`n` > '5')) OR (`Name` LIKE '%z%')|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] skipped bar · preview
+  |SELECT * FROM `public`.`accounts` WHERE `Name` = 'it''s' LIMIT 1000|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
+[singlestore] skipped bar · count
+  |SELECT COUNT(*) FROM `public`.`accounts` WHERE `Name` = 'it''s'|
+  = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None
+
 [sqlite] no bars · preview
   |SELECT * FROM "public"."accounts" LIMIT 1000|
   = write_on=false select=true classify=ReadOnly [] gate ro=None rw=None full=None

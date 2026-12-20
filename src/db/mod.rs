@@ -395,6 +395,7 @@ pub enum Engine {
     Postgres,
     MySql,
     MariaDb,
+    SingleStore,
     Sqlite,
     Turso,
     DuckDb,
@@ -530,6 +531,7 @@ impl Engine {
             Self::Postgres => &spec::POSTGRES,
             Self::MySql => &spec::MYSQL,
             Self::MariaDb => &spec::MARIADB,
+            Self::SingleStore => &spec::SINGLESTORE,
             Self::Sqlite => &spec::SQLITE,
             Self::Turso => &spec::TURSO,
             Self::DuckDb => &spec::DUCKDB,
@@ -568,10 +570,11 @@ impl Engine {
     }
 
     /// Presentation order, which is the order the form's chips appear in.
-    pub const ALL: [Self; 12] = [
+    pub const ALL: [Self; 13] = [
         Self::Postgres,
         Self::MySql,
         Self::MariaDb,
+        Self::SingleStore,
         Self::Sqlite,
         Self::Turso,
         Self::DuckDb,
@@ -740,7 +743,7 @@ impl Engine {
             },
             // Tabular in both modes: row estimates and `r_rows`, no cost and no
             // time a node could be weighed by.
-            Self::MariaDb => PlanBasis::NONE,
+            Self::MariaDb | Self::SingleStore => PlanBasis::NONE,
             // `EXPLAIN QUERY PLAN` is a tree of steps and nothing else.
             Self::Sqlite => PlanBasis::NONE,
             // Never asked for a plan: `explain_prefix` is `None` for each of
@@ -790,7 +793,12 @@ impl Engine {
             | Self::MariaDb
             | Self::SqlServer
             | Self::MongoDb => true,
-            Self::Turso | Self::Snowflake | Self::ClickHouse | Self::Redis | Self::Generic => false,
+            Self::SingleStore
+            | Self::Turso
+            | Self::Snowflake
+            | Self::ClickHouse
+            | Self::Redis
+            | Self::Generic => false,
         }
     }
 
@@ -811,6 +819,7 @@ impl Engine {
             Self::Postgres
             | Self::MySql
             | Self::MariaDb
+            | Self::SingleStore
             | Self::Sqlite
             | Self::Turso
             | Self::DuckDb => Some("BEGIN"),
@@ -1071,6 +1080,7 @@ impl Engine {
             Self::Postgres
             | Self::MySql
             | Self::MariaDb
+            | Self::SingleStore
             | Self::Sqlite
             | Self::Turso
             | Self::DuckDb
@@ -1749,6 +1759,7 @@ pub enum ConnectionConfig {
     Postgres(PostgresConfig),
     MySql(ServerConfig),
     MariaDb(ServerConfig),
+    SingleStore(ServerConfig),
     SqlServer(ServerConfig),
     Sqlite {
         path: String,
@@ -1978,6 +1989,7 @@ impl ConnectionConfig {
             Self::Postgres(_) => Engine::Postgres,
             Self::MySql(_) => Engine::MySql,
             Self::MariaDb(_) => Engine::MariaDb,
+            Self::SingleStore(_) => Engine::SingleStore,
             Self::SqlServer(_) => Engine::SqlServer,
             Self::Sqlite { .. } => Engine::Sqlite,
             Self::Turso { .. } => Engine::Turso,
@@ -2015,6 +2027,7 @@ impl ConnectionConfig {
             Self::Postgres(PostgresConfig { server, .. })
             | Self::MySql(server)
             | Self::MariaDb(server)
+            | Self::SingleStore(server)
             | Self::SqlServer(server)
             | Self::ClickHouse(server)
             | Self::Redis(server) => Some(server),
@@ -2034,6 +2047,7 @@ impl ConnectionConfig {
             Self::Postgres(PostgresConfig { server, .. })
             | Self::MySql(server)
             | Self::MariaDb(server)
+            | Self::SingleStore(server)
             | Self::SqlServer(server)
             | Self::ClickHouse(server)
             | Self::Redis(server) => Some(server),
@@ -2163,6 +2177,7 @@ impl ConnectionConfig {
             }
             Self::MySql(server)
             | Self::MariaDb(server)
+            | Self::SingleStore(server)
             | Self::SqlServer(server)
             | Self::ClickHouse(server) => server.database = name,
             Self::MongoDb(mongo) => mongo.set_database(name),
@@ -2254,6 +2269,7 @@ impl ConnectionConfig {
         })? {
             Engine::Postgres => postgres::config_from_url(url).map(Self::Postgres),
             Engine::MySql => mysql::config_from_url(url).map(Self::MySql),
+            Engine::SingleStore => server_from_url(url, "SingleStore").map(Self::SingleStore),
             Engine::MariaDb => server_from_url(url, "MariaDB").map(Self::MariaDb),
             Engine::SqlServer => mssql::config_from_url(url).map(Self::SqlServer),
             Engine::MongoDb => mongo::config_from_url(url).map(Self::MongoDb),
@@ -2285,6 +2301,7 @@ impl ConnectionConfig {
             Self::Postgres(PostgresConfig { server, .. })
             | Self::MySql(server)
             | Self::MariaDb(server)
+            | Self::SingleStore(server)
             | Self::SqlServer(server)
             | Self::ClickHouse(server)
             | Self::Redis(server) => server.statement_timeout,
@@ -2312,6 +2329,7 @@ impl ConnectionConfig {
             Self::Postgres(PostgresConfig { server, .. })
             | Self::MySql(server)
             | Self::MariaDb(server)
+            | Self::SingleStore(server)
             | Self::SqlServer(server)
             | Self::ClickHouse(server)
             | Self::Redis(server) => server.statement_timeout = seconds,
@@ -2376,6 +2394,7 @@ impl ConnectionConfig {
             }
             Self::MySql(server)
             | Self::MariaDb(server)
+            | Self::SingleStore(server)
             | Self::SqlServer(server)
             | Self::ClickHouse(server)
             | Self::Redis(server) => {
@@ -2521,6 +2540,7 @@ impl ConnectionConfig {
             ],
             Self::MySql(server)
             | Self::MariaDb(server)
+            | Self::SingleStore(server)
             | Self::SqlServer(server)
             | Self::ClickHouse(server)
             | Self::Redis(server) => vec![
@@ -2578,6 +2598,7 @@ impl ConnectionConfig {
             Self::Postgres(postgres) => postgres.endpoint(),
             Self::MySql(server)
             | Self::MariaDb(server)
+            | Self::SingleStore(server)
             | Self::SqlServer(server)
             | Self::ClickHouse(server)
             | Self::Redis(server) => server.endpoint(),
@@ -2719,7 +2740,7 @@ impl Identifying {
 #[derive(Clone)]
 pub enum Connection {
     Postgres(postgres::Connection),
-    /// MariaDB's too: one driver, which holds the engine it was opened for.
+    /// MariaDB's and SingleStore's too: one driver, which holds the engine it was opened for.
     MySql(mysql::Connection),
     SqlServer(mssql::Connection),
     Sqlite(sqlite::Connection),
@@ -2748,6 +2769,9 @@ impl Connection {
                 .map(Self::Postgres),
             ConnectionConfig::MySql(server) => {
                 mysql::Connection::open(&server, Engine::MySql).map(Self::MySql)
+            }
+            ConnectionConfig::SingleStore(server) => {
+                mysql::Connection::open(&server, Engine::SingleStore).map(Self::MySql)
             }
             ConnectionConfig::MariaDb(server) => {
                 mysql::Connection::open(&server, Engine::MariaDb).map(Self::MySql)
@@ -3928,11 +3952,22 @@ impl Connection {
         }
     }
 
+    /// A compatible wire protocol does not imply a compatible grant catalog.
+    pub fn has_role_catalog(&self) -> bool {
+        !matches!(self, Self::MySql(connection) if connection.singlestore)
+    }
+
     /// The server's logins and roles and who belongs to whom. Asked only
     /// where [`Target::manages_roles`] or the target lists roles, on a
     /// connection from [`Connection::apart`]. A login that may not list
     /// accounts gets [`roles::Roles::denied`], not an error.
     pub fn roles(&self) -> Result<roles::Roles, DbError> {
+        if !self.has_role_catalog() {
+            return Ok(roles::Roles {
+                denied: Some("This server does not expose MySQL accounts.".into()),
+                ..Default::default()
+            });
+        }
         match self {
             Self::Postgres(connection) => connection.roles(),
             Self::MySql(connection) => connection.roles(),
@@ -3997,6 +4032,7 @@ impl Connection {
     pub fn draws_diagrams(&self, target: Target) -> bool {
         match self {
             Self::External(connection) => connection.draws_diagrams(),
+            Self::MySql(connection) if connection.singlestore => false,
             _ => target.draws_diagrams(),
         }
     }
@@ -8346,22 +8382,23 @@ mod tests {
     }
 
     #[test]
-    fn new_row_is_withheld_only_from_a_mongo_view() {
+    fn insert_and_import_availability_by_engine_and_relation() {
         // Generic SQL is left out: it has no abilities of its own, since a
         // plugin target forces every write off.
         for engine in Target::tiles(&[]).map(|target| target.engine) {
-            assert!(
+            assert_eq!(
                 Target::built_in(engine).takes_inserts(RelationKind::Table),
+                engine != Engine::SingleStore,
                 "{engine:?}"
             );
             assert_eq!(
                 Target::built_in(engine).takes_inserts(RelationKind::View),
-                engine != Engine::MongoDb,
+                !matches!(engine, Engine::MongoDb | Engine::SingleStore),
                 "{engine:?}"
             );
             assert_eq!(
                 Target::built_in(engine).takes_imports(RelationKind::Table),
-                engine != Engine::Redis,
+                !matches!(engine, Engine::Redis | Engine::SingleStore),
                 "{engine:?}"
             );
         }

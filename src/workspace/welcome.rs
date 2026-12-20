@@ -1022,6 +1022,8 @@ mod tests {
             ("postgres://db/app", Engine::Postgres),
             ("  MySQL://root@localhost/shop  ", Engine::MySql),
             ("mariadb://db/app", Engine::MariaDb),
+            ("singlestore://db/app", Engine::SingleStore),
+            ("memsql://db/app", Engine::SingleStore),
             ("sqlite:///tmp/app.db", Engine::Sqlite),
             ("sqlite:app.db", Engine::Sqlite),
             ("file:app.db", Engine::Sqlite),

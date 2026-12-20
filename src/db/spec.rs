@@ -1516,6 +1516,34 @@ pub(crate) const MYSQL: EngineSpec = EngineSpec {
     },
 };
 
+// The wire protocol and SQL quoting match MySQL. Its system tables, account
+// grants and transactional edit verification are not part of that contract.
+pub(crate) const SINGLESTORE: EngineSpec = EngineSpec {
+    id: "singlestore",
+    dbms_names: &["SingleStore", "MemSQL"],
+    label: "SingleStore",
+    schemes: &["singlestore", "memsql"],
+    logo: "icons/engine-singlestore.svg",
+    brand: 0xAA00FF,
+    hints: Hints::DEFAULT,
+    sql: SqlSpec {
+        explain_analyze: None,
+        regex: RegexMatch::None,
+        read_only_session: ReadOnlySession::None,
+        session_time_zone: SessionTimeZone::None,
+        drafts: false,
+        null_terms: false,
+        ..MYSQL.sql
+    },
+    abilities: Abilities {
+        copies_ddl: true,
+        switches_database: true,
+        catalog_lists_databases: true,
+        ..Abilities::NONE
+    },
+    ..MYSQL
+};
+
 pub(crate) const MARIADB: EngineSpec = EngineSpec {
     id: "mariadb",
     built_in_driver: true,

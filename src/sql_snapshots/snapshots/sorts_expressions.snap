@@ -31,6 +31,16 @@ source: src/sql_snapshots.rs
 [mariadb] duplicates #0 id => |1|
 [mariadb] duplicates #1 id => |2|
 [mariadb] empty name #0  => |1|
+[singlestore] columns #0 id => |`id`|
+[singlestore] columns #1 Name => |`Name`|
+[singlestore] columns #2 we"ird => |`we"ird`|
+[singlestore] columns #3 back`tick => |`back``tick`|
+[singlestore] columns #4 ümlaut => |`ümlaut`|
+[singlestore] columns #5 select => |`select`|
+[singlestore] columns #6 out of range => (none)
+[singlestore] duplicates #0 id => |1|
+[singlestore] duplicates #1 id => |2|
+[singlestore] empty name #0  => |1|
 [sqlite] columns #0 id => |"id"|
 [sqlite] columns #1 Name => |"Name"|
 [sqlite] columns #2 we"ird => |"we""ird"|

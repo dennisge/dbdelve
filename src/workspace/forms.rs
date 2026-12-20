@@ -6734,6 +6734,7 @@ pub(super) fn explorer_menu(
         .filter(|database| profile.active_database().as_deref() != Some(database.as_str()));
     // A diagram is of the row's database, read on a session of its own there.
     let draws_diagrams = profile.draws_diagrams();
+    let lists_roles = profile.lists_roles();
     let node = state.row_node(&row.profile, row.database.as_deref(), &row.id, row.leaf);
     let Some(leaf) = row.leaf else {
         let Some(node) = node else {
@@ -6949,7 +6950,7 @@ pub(super) fn explorer_menu(
                                 });
                             },
                         ))
-                        .when(target.lists_roles(), |menu| {
+                        .when(lists_roles, |menu| {
                             menu.item(PopupMenuItem::new(NodeAction::ShowGrants.label()).on_click(
                                 move |_, window, cx| {
                                     let node = grants_node.clone();

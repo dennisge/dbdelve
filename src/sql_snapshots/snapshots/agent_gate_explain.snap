@@ -25,6 +25,14 @@ source: src/sql_snapshots.rs
 [mariadb] Analyze of update: ANALYZE UPDATE t SET a = 1 WHERE id = 1 => |ro=refuse(NeedsMode { needed: ReadWrite, held: ReadOnly }) rw=approve(ReadWrite) full=approve(ReadWrite)|
 [mariadb] Analyze of delete: ANALYZE DELETE FROM t WHERE id = 1 => |ro=refuse(Delete) rw=refuse(Delete) full=refuse(Delete)|
 [mariadb] Analyze of writable cte: ANALYZE WITH d AS (DELETE FROM t WHERE id = 1 RETURNING id) SELECT id FROM d => |ro=refuse(Delete) rw=refuse(Delete) full=refuse(Delete)|
+[singlestore] Plan of read: EXPLAIN SELECT a FROM t => |ro=run rw=run full=run|
+[singlestore] Plan of update: EXPLAIN UPDATE t SET a = 1 WHERE id = 1 => |ro=run rw=run full=run|
+[singlestore] Plan of delete: EXPLAIN DELETE FROM t WHERE id = 1 => |ro=run rw=run full=run|
+[singlestore] Plan of writable cte: EXPLAIN WITH d AS (DELETE FROM t WHERE id = 1 RETURNING id) SELECT id FROM d => |ro=run rw=run full=run|
+[singlestore] Analyze of read => (none)
+[singlestore] Analyze of update => (none)
+[singlestore] Analyze of delete => (none)
+[singlestore] Analyze of writable cte => (none)
 [sqlite] Plan of read: EXPLAIN QUERY PLAN SELECT a FROM t => |ro=run rw=run full=run|
 [sqlite] Plan of update: EXPLAIN QUERY PLAN UPDATE t SET a = 1 WHERE id = 1 => |ro=run rw=run full=run|
 [sqlite] Plan of delete: EXPLAIN QUERY PLAN DELETE FROM t WHERE id = 1 => |ro=run rw=run full=run|

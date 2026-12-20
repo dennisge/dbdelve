@@ -30,7 +30,7 @@ const PIN_FILLED_DATA: IconData = IconData {
     ..*icondata_lu::LuPin
 };
 
-const ICONS: [(&str, &IconData); 99] = [
+const ICONS: [(&str, &IconData); 100] = [
     ("icons/git-fork.svg", icondata_lu::LuGitFork),
     ("icons/chevron-down.svg", icondata_lu::LuChevronDown),
     ("icons/chevron-right.svg", icondata_lu::LuChevronRight),
@@ -122,6 +122,7 @@ const ICONS: [(&str, &IconData); 99] = [
     ("icons/download.svg", icondata_lu::LuDownload),
     ("icons/engine-postgres.svg", icondata_si::SiPostgresql),
     ("icons/engine-mysql.svg", icondata_si::SiMysql),
+    ("icons/engine-singlestore.svg", icondata_si::SiSinglestore),
     ("icons/engine-mariadb.svg", icondata_si::SiMariadb),
     ("icons/engine-sqlite.svg", icondata_si::SiSqlite),
     ("icons/engine-turso.svg", icondata_si::SiTurso),

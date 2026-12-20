@@ -41,6 +41,15 @@ source: src/sql_snapshots.rs
 [mariadb] a subquery: SELECT * FROM t WHERE id IN (SELECT id FROM 'b.csv') => |ro=run rw=run full=run|
 [mariadb] a dotted literal that is no path: SELECT * FROM t WHERE v = '1.2' => |ro=run rw=run full=run|
 [mariadb] a timestamp literal: SELECT * FROM t WHERE ts = '2024-01-02 03:04:05' => |ro=run rw=run full=run|
+[singlestore] call load_file: SELECT * FROM load_file('x') => |ro=approve(ReadOnly) rw=approve(ReadOnly) full=approve(ReadOnly)|
+[singlestore] a quoted path: SELECT * FROM 'data.csv' => |ro=run rw=run full=run|
+[singlestore] a double-quoted path: SELECT * FROM "data.csv" => |ro=run rw=run full=run|
+[singlestore] a url: SELECT * FROM 'https://example.com/x.parquet' => |ro=run rw=run full=run|
+[singlestore] a comma join: SELECT * FROM 'a.csv' a, 'b.csv' b => |ro=run rw=run full=run|
+[singlestore] a join: SELECT * FROM t JOIN 'b.csv' b ON t.id = b.id => |ro=run rw=run full=run|
+[singlestore] a subquery: SELECT * FROM t WHERE id IN (SELECT id FROM 'b.csv') => |ro=run rw=run full=run|
+[singlestore] a dotted literal that is no path: SELECT * FROM t WHERE v = '1.2' => |ro=run rw=run full=run|
+[singlestore] a timestamp literal: SELECT * FROM t WHERE ts = '2024-01-02 03:04:05' => |ro=run rw=run full=run|
 [sqlite] (no egress list) => (none)
 [sqlite] a quoted path: SELECT * FROM 'data.csv' => |ro=run rw=run full=run|
 [sqlite] a double-quoted path: SELECT * FROM "data.csv" => |ro=run rw=run full=run|

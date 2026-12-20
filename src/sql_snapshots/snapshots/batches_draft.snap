@@ -128,6 +128,50 @@ source: src/sql_snapshots.rs
 [mariadb] empty
   error: |There are no edits to apply.|
 
+[singlestore] mixed bracketed
+  |BEGIN;|
+  |DELETE FROM `public`.`accounts` WHERE `id` = '7';|
+  |DELETE FROM `public`.`accounts` WHERE `id` = '8';|
+  |UPDATE `public`.`accounts` SET `Name` = 'it''s' WHERE `id` = '5';|
+  |UPDATE `public`.`accounts` SET `Name` = 'it''s' WHERE `id` = '6';|
+  |INSERT INTO `public`.`accounts` (`id`, `Name`) VALUES ('9', 'a');|
+  |INSERT INTO `public`.`accounts` (`id`, `Name`) VALUES ('10', 'b');|
+  |COMMIT;|
+  = write_on=false select=false classify=ReadWrite [] gate ro=Some(Upgrade(ReadWrite)) rw=None full=None
+
+[singlestore] one delete
+  |DELETE FROM `public`.`accounts` WHERE `id` = '7';|
+  = write_on=true select=false classify=ReadWrite [] gate ro=Some(Upgrade(ReadWrite)) rw=None full=None
+
+[singlestore] one update
+  |UPDATE `public`.`accounts` SET `Name` = 'it''s' WHERE `id` = '5';|
+  = write_on=true select=false classify=ReadWrite [] gate ro=Some(Upgrade(ReadWrite)) rw=None full=None
+
+[singlestore] one insert
+  |INSERT INTO `public`.`accounts` (`id`, `Name`) VALUES ('9', 'a');|
+  = write_on=true select=false classify=ReadWrite [] gate ro=Some(Upgrade(ReadWrite)) rw=None full=None
+
+[singlestore] marks only
+  |BEGIN;|
+  |DELETE FROM `public`.`accounts` WHERE `id` = '7';|
+  |DELETE FROM `public`.`accounts` WHERE `id` = '8';|
+  |COMMIT;|
+  = write_on=false select=false classify=ReadWrite [] gate ro=Some(Upgrade(ReadWrite)) rw=None full=None
+
+[singlestore] adds only
+  |BEGIN;|
+  |INSERT INTO `public`.`accounts` (`id`, `Name`) VALUES ('9', 'a');|
+  |INSERT INTO `public`.`accounts` (`id`, `Name`) VALUES ('10', 'b');|
+  |COMMIT;|
+  = write_on=false select=false classify=ReadWrite [] gate ro=Some(Upgrade(ReadWrite)) rw=None full=None
+
+[singlestore] an insert holding a null
+  |INSERT INTO `public`.`accounts` (`id`, `Name`) VALUES ('9', NULL);|
+  = write_on=true select=false classify=ReadWrite [] gate ro=Some(Upgrade(ReadWrite)) rw=None full=None
+
+[singlestore] empty
+  error: |There are no edits to apply.|
+
 [sqlite] mixed bracketed
   |BEGIN;|
   |DELETE FROM "public"."accounts" WHERE "id" = '7';|

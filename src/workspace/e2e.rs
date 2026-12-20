@@ -50283,6 +50283,29 @@ fn sidebar_shows_only_connected_profiles_by_default(cx: &mut TestAppContext) {
 }
 
 #[gpui::test]
+fn singlestore_without_a_default_database_lists_schemas_and_no_mysql_roles(
+    cx: &mut TestAppContext,
+) {
+    store::tests::with_home(|| {
+        let (workspace, cx) = launch_on_sqlite_holding(cx, EMPTY_BIRDS);
+        workspace.update(cx, |workspace, cx| {
+            let profile = workspace.profile_mut().unwrap();
+            profile.config = ConnectionConfig::SingleStore(crate::db::ServerConfig::default());
+            profile.databases = Default::default();
+            assert!(profile.active_database().is_none());
+            assert!(Workspace::roles_listing(profile).is_none());
+            workspace.set_view_mode(ViewMode::Complex, cx);
+            workspace.rebuild_connections(cx);
+        });
+        settle(cx);
+        let at = connections_row(&workspace, cx, &connection_row("e2e")).unwrap();
+        click_connections_row(cx, at);
+        assert!(connections_row(&workspace, cx, &scoped_row("e2e", None, "schema-main")).is_some());
+        quit(workspace, cx);
+    });
+}
+
+#[gpui::test]
 fn sidebar_switches_combine_and_restore_connections(cx: &mut TestAppContext) {
     store::tests::with_home(|| {
         let (workspace, cx) = two_connections(cx);

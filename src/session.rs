@@ -756,6 +756,11 @@ impl Profile {
         self.schema_refresh == Some(self.generation)
     }
 
+    pub(crate) fn lists_roles(&self) -> bool {
+        self.config.target().lists_roles()
+            && !matches!(&self.state, ProfileState::Connected(connection) if !connection.has_role_catalog())
+    }
+
     /// Whether this profile's schemas can be drawn. Asked of the live
     /// connection, because a plugin draws only once it offered `graph`,
     /// which its target cannot know; a built-in answers by its target,

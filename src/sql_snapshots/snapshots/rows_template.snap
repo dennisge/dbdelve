@@ -34,6 +34,17 @@ source: src/sql_snapshots.rs
 [mariadb] only a sql server computed column => |INSERT INTO `public`.`accounts` (`total`) VALUES (?);|
 [mariadb] empty => (none)
 [mariadb] awkward names => |INSERT INTO `public`.`accounts` (`we"ird`, `back``tick`, `with space`, `ümlaut`, `[x]`, ``) VALUES (?, ?, ?, ?, ?, ?);|
+[singlestore] ordinary => |INSERT INTO `public`.`accounts` (`id`, `Name`, `rid`, `it's`) VALUES (?, ?, ?, ?);|
+[singlestore] postgres generated => |INSERT INTO `public`.`accounts` (`a`, `c`) VALUES (?, ?);|
+[singlestore] mysql generated => |INSERT INTO `public`.`accounts` (`a`, `d`) VALUES (?, ?);|
+[singlestore] sql server computed => |INSERT INTO `public`.`accounts` (`a`, `total`, `flat`, `ident`, `dflt`) VALUES (?, ?, ?, ?, ?);|
+[singlestore] look-alikes => |INSERT INTO `public`.`accounts` (`a`, `b`, `c`, `d`) VALUES (?, ?, ?, ?);|
+[singlestore] all generated, sql server => |INSERT INTO `public`.`accounts` (`total`, `ident`) VALUES (?, ?);|
+[singlestore] all dropped, postgres => |INSERT INTO `public`.`accounts` (`c`) VALUES (?);|
+[singlestore] all dropped, mysql => (none)
+[singlestore] only a sql server computed column => |INSERT INTO `public`.`accounts` (`total`) VALUES (?);|
+[singlestore] empty => (none)
+[singlestore] awkward names => |INSERT INTO `public`.`accounts` (`we"ird`, `back``tick`, `with space`, `ümlaut`, `[x]`, ``) VALUES (?, ?, ?, ?, ?, ?);|
 [sqlite] ordinary => |INSERT INTO "public"."accounts" ("id", "Name", "seq", "rid", "it's") VALUES (?, ?, ?, ?, ?);|
 [sqlite] postgres generated => |INSERT INTO "public"."accounts" ("a", "c") VALUES (?, ?);|
 [sqlite] mysql generated => |INSERT INTO "public"."accounts" ("a", "c", "d") VALUES (?, ?, ?);|

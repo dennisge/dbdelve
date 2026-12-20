@@ -118,6 +118,35 @@ ORDER BY TABLE_SCHEMA, TABLE_NAME
 /// every one but the server's own, unless it is the one selected.
 const EVERY_SCHEMA: &str = "(TABLE_SCHEMA NOT IN {system} OR TABLE_SCHEMA = DATABASE()){only}";
 
+// Aggregate files before joining: a partition's row count belongs to the
+// partition, not to each file. Reference tables have a copy on every node.
+fn singlestore_sizes_sql(names: Option<&[String]>) -> String {
+    let engine = Engine::SingleStore;
+    let only = only_clause(engine, "DATABASE_NAME", names);
+    let selected = only_clause(engine, "s.DATABASE_NAME", names);
+    let bytes = "CASE WHEN s.STORAGE_TYPE = 'COLUMNSTORE' THEN COALESCE(f.file_bytes, 0) ELSE s.MEMORY_USE END";
+    format!(
+        "
+SELECT s.DATABASE_NAME AS schema_name, s.TABLE_NAME AS relation_name,
+       CASE WHEN MAX(s.PARTITION_TYPE) = 'Reference' THEN MAX({bytes})
+            ELSE SUM({bytes}) END AS size_bytes,
+       CASE WHEN MAX(s.PARTITION_TYPE) = 'Reference' THEN MAX(s.`ROWS`)
+            ELSE SUM(s.`ROWS`) END AS row_estimate
+FROM information_schema.TABLE_STATISTICS AS s
+LEFT JOIN (
+    SELECT DATABASE_NAME, TABLE_NAME, HOST, PORT, `PARTITION`,
+           SUM(SIZE) AS file_bytes
+    FROM information_schema.MV_COLUMNSTORE_FILES
+    WHERE FILE_TYPE <> 'AUTOSTATS'{only}
+    GROUP BY DATABASE_NAME, TABLE_NAME, HOST, PORT, `PARTITION`
+) AS f ON f.DATABASE_NAME = s.DATABASE_NAME AND f.TABLE_NAME = s.TABLE_NAME
+      AND f.HOST = s.HOST AND f.PORT = s.PORT AND f.`PARTITION` = s.ORDINAL
+WHERE s.PARTITION_TYPE IN ('Master', 'Reference'){selected}
+GROUP BY s.DATABASE_NAME, s.TABLE_NAME
+"
+    )
+}
+
 // Apart from `RELATIONS_SQL` because naming `DATA_LENGTH` makes the server open
 // every table for its engine's statistics, where on MySQL 8 the name and type
 // alone come from the data dictionary. Before 8.0 there is none and the type
@@ -229,8 +258,14 @@ fn schema_relations_sql(engine: Engine, schema: &str) -> String {
         .replace("{views}", VIEWS)
 }
 
-/// Whether a server reads its catalog lazily: MySQL before 8.0, which has no
-/// data dictionary. MariaDB never, whatever its version.
+fn is_singlestore(comment: &str) -> bool {
+    matches!(
+        comment.split_whitespace().next(),
+        Some("SingleStoreDB" | "SingleStore" | "MemSQL")
+    )
+}
+
+/// MySQL before 8.0 has no data dictionary.
 fn lists_lazily(engine: Engine, version: (u16, u16, u16)) -> bool {
     engine == Engine::MySql && version < (8, 0, 0)
 }
@@ -760,7 +795,7 @@ fn assemble_indexes(result: &QueryResult) -> Result<Vec<Index>, DbError> {
         indexes.push(Index {
             name: name.to_string(),
             kind: match () {
-                _ if name == "PRIMARY" => IndexKind::Primary,
+                _ if name.eq_ignore_ascii_case("PRIMARY") => IndexKind::Primary,
                 _ if unique => IndexKind::Unique,
                 _ => IndexKind::Plain,
             },
@@ -1318,6 +1353,7 @@ fn over(options: OptsBuilder, tls: Option<SslOpts>) -> OptsBuilder {
 /// `max_statement_time` in 10.1.0.
 fn supports_statement_timeout(engine: Engine, version: (u16, u16, u16)) -> bool {
     match engine {
+        Engine::SingleStore => false,
         Engine::MariaDb => version >= (10, 1, 0),
         _ => version >= (5, 7, 8),
     }
@@ -1478,6 +1514,7 @@ pub struct Connection {
     server: ServerConfig,
     /// MySQL or MariaDB, which differ in how a statement timeout is spelled.
     engine: Engine,
+    pub(super) singlestore: bool,
     /// What the cancel socket dials too, and held so ssh runs as long as any
     /// clone does.
     tunnel: Option<Arc<Tunnel>>,
@@ -1555,8 +1592,17 @@ impl Connection {
             })?;
             set_statement_timeout(&mut connection, server, engine)?;
             set_time_zone(&mut connection, server, engine)?;
+            // Legacy profiles use a MySQL or MariaDB label. The handshake
+            // advertises a MySQL compatibility version, not the server product.
+            // Preserve the configured session policy and only adapt metadata.
+            let singlestore = engine == Engine::SingleStore
+                || connection
+                    .query_first::<String, _>("SELECT @@version_comment")
+                    .ok()
+                    .flatten()
+                    .is_some_and(|comment| is_singlestore(&comment));
             let version = connection.server_version();
-            let lists_lazily = lists_lazily(engine, version);
+            let lists_lazily = !singlestore && lists_lazily(engine, version);
             let client_timeout = (server.statement_timeout > 0
                 && !supports_statement_timeout(engine, version))
             .then(|| Duration::from_secs(u64::from(server.statement_timeout)));
@@ -1567,6 +1613,7 @@ impl Connection {
                 sizes_cancel: Arc::default(),
                 elevated: Arc::default(),
                 client_timeout,
+                singlestore,
                 connection_id: connection.connection_id(),
                 server: server.clone(),
                 engine,
@@ -2063,7 +2110,7 @@ impl Connection {
         drop(_deadline);
         drop(held);
         drop(connection);
-        if editable && !skip_edit {
+        if editable && !skip_edit && !self.singlestore {
             (result.edit, result.read_only_reason) = self.edit_target(sql, &probed);
         }
 
@@ -2525,6 +2572,9 @@ impl Connection {
         shown: &Shown,
         cancel: Option<&CancelToken>,
     ) -> Result<Catalog, DbError> {
+        if self.singlestore {
+            return Ok(Catalog::default());
+        }
         let matched = self.matched(shown)?;
         let names = matched.as_ref().map(|(names, _)| names.as_slice());
         if names.is_some_and(<[String]>::is_empty) {
@@ -2554,7 +2604,7 @@ impl Connection {
         shown: &Shown,
         cancel: Option<&CancelToken>,
     ) -> Result<Catalog, DbError> {
-        if self.engine != Engine::MariaDb {
+        if self.singlestore || self.engine != Engine::MariaDb {
             return Ok(Catalog::default());
         }
         let matched = self.matched(shown)?;
@@ -2570,7 +2620,7 @@ impl Connection {
     /// MariaDB's `SHOW CREATE SEQUENCE`, whose second column is the statement,
     /// as [`Self::ddl`] reads `SHOW CREATE TABLE`'s. MySQL has no sequences.
     pub fn sequence_ddl(&self, schema: &str, name: &str) -> Result<String, DbError> {
-        if self.engine != Engine::MariaDb {
+        if self.singlestore || self.engine != Engine::MariaDb {
             return Err(plain_error("MySQL has no sequences.".into()));
         }
         self.show_create("SEQUENCE", schema, name, 1, None)?
@@ -2590,7 +2640,29 @@ impl Connection {
         if names.is_some_and(<[String]>::is_empty) {
             return Ok(Sizes::new());
         }
-        assemble_sizes(side.internal_query(&sizes_sql(self.engine, names))?)
+        side.read_sizes(names, None)
+    }
+
+    fn read_sizes(
+        &self,
+        names: Option<&[String]>,
+        cancel: Option<&CancelToken>,
+    ) -> Result<Sizes, DbError> {
+        let sql = if self.singlestore {
+            singlestore_sizes_sql(names)
+        } else {
+            sizes_sql(self.engine, names)
+        };
+        let mut sizes = assemble_sizes(self.internal_query_cancellable(&sql, cancel)?)?;
+        if self.singlestore {
+            // A populated columnstore can have no visible files yet.
+            for stats in sizes.values_mut().flat_map(|tables| tables.values_mut()) {
+                if stats.size == Some(0) && stats.rows.is_some_and(|rows| rows > 0) {
+                    stats.size = None;
+                }
+            }
+        }
+        Ok(sizes)
     }
 
     /// [`Self::sizes`] of the server-listed `schemas` alone, on the same
@@ -2620,7 +2692,7 @@ impl Connection {
         }
         let side = self.sizes_session()?;
         let _guard = self.track_sizes_cancel(side.connection_id);
-        if uses_show_metadata(self.engine, self.server_version) {
+        if !self.singlestore && uses_show_metadata(self.engine, self.server_version) {
             let mut sizes = Sizes::new();
             for schema in schemas {
                 let result =
@@ -2629,9 +2701,7 @@ impl Connection {
             }
             return Ok(sizes);
         }
-        assemble_sizes(
-            side.internal_query_cancellable(&sizes_sql(self.engine, Some(schemas)), cancel)?,
-        )
+        side.read_sizes(Some(schemas), cancel)
     }
 
     fn track_sizes_cancel(&self, connection_id: u32) -> impl Drop + '_ {
@@ -2667,6 +2737,7 @@ impl Connection {
             startup: Arc::default(),
             held: self.held.clone(),
             lists_lazily: self.lists_lazily,
+            singlestore: self.singlestore,
             server_version: self.server_version,
             engines: self.engines.clone(),
             sizes_cancel: Arc::default(),
@@ -2676,6 +2747,9 @@ impl Connection {
     }
 
     pub fn references(&self, schema: &str, relation: &str) -> Result<Vec<IncomingKey>, DbError> {
+        if self.singlestore {
+            return Ok(Vec::new());
+        }
         assemble_references(&self.internal_query(&structure_sql(
             REFERENCES_SQL,
             schema,
@@ -2729,17 +2803,22 @@ impl Connection {
         relation: &str,
         cancel: Option<&CancelToken>,
     ) -> Result<Structure, DbError> {
+        let engine = if self.singlestore {
+            Engine::SingleStore
+        } else {
+            self.engine
+        };
         let columns_sql = structure_columns_query(
-            self.engine,
+            engine,
             self.server_version,
-            self.columns_have_generation(),
+            !self.singlestore && self.columns_have_generation(),
             schema,
             relation,
         );
         let columns_result = self.internal_query_cancellable(&columns_sql, cancel)?;
-        if uses_show_metadata(self.engine, self.server_version) {
+        if uses_show_metadata(engine, self.server_version) {
             let indexes_sql =
-                structure_indexes_query(self.engine, self.server_version, false, schema, relation);
+                structure_indexes_query(engine, self.server_version, false, schema, relation);
             let indexes_result = match self.internal_query_cancellable(&indexes_sql, cancel) {
                 Ok(result) => result,
                 Err(error) if is_not_base_table_error(&error) => QueryResult::default(),
@@ -2764,13 +2843,35 @@ impl Connection {
             });
         }
         let indexes_sql = structure_indexes_query(
-            self.engine,
+            engine,
             self.server_version,
-            self.statistics_has_expression(),
+            !self.singlestore && self.statistics_has_expression(),
             schema,
             relation,
         );
         let indexes = self.internal_query_cancellable(&indexes_sql, cancel)?;
+        if self.singlestore {
+            // The MySQL constraint queries use ordered aggregates in
+            // correlated subqueries. SingleStore exposes keys in STATISTICS.
+            let mut structure = assemble_structure(
+                columns_result,
+                QueryResult::default(),
+                QueryResult::default(),
+            )?;
+            structure.indexes = assemble_indexes(&indexes)?;
+            for index in &structure.indexes {
+                let kind = match index.kind {
+                    IndexKind::Primary => "PRIMARY KEY",
+                    IndexKind::Unique => "UNIQUE",
+                    _ => continue,
+                };
+                structure.constraints.push(super::NamedDefinition {
+                    name: index.name.clone(),
+                    definition: format!("{kind} ({})", index.columns.join(", ")),
+                });
+            }
+            return Ok(structure);
+        }
         let constraints = self.internal_query_cancellable(
             &structure_sql(
                 &STRUCTURE_CONSTRAINTS_SQL.replace("{columns}", CONSTRAINT_COLUMNS_SQL),
@@ -4211,6 +4312,19 @@ WHERE TABLE_TYPE = 'SEQUENCE'
   AND TABLE_SCHEMA NOT IN ('information_schema', 'mysql', 'performance_schema', 'sys')
 ORDER BY 1, 2
 "#;
+
+    #[test]
+    fn singlestore_metadata_uses_the_server_product_and_one_copy_of_each_partition() {
+        assert!(is_singlestore("SingleStoreDB source distribution"));
+        assert!(is_singlestore("MemSQL source distribution"));
+        assert!(!is_singlestore("MySQL Community Server - GPL"));
+        assert!(!is_singlestore("MariaDB Server"));
+        let sql = singlestore_sizes_sql(Some(&["one's{selected}".into()]));
+        assert_eq!(sql.matches("IN ('one''s{selected}')").count(), 2);
+        assert!(sql.contains("MV_COLUMNSTORE_FILES"));
+        assert!(sql.contains("PARTITION_TYPE IN ('Master', 'Reference')"));
+        assert!(!sql.contains("DATA_LENGTH"));
+    }
 
     #[test]
     fn an_unfiltered_catalog_statement_is_byte_identical_to_the_one_before_the_filter() {
