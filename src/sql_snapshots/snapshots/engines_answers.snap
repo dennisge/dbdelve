@@ -496,6 +496,7 @@ source: src/sql_snapshots.rs
 [singlestore] pages_by_key => |false|
 [singlestore] exact_row_estimates => |false|
 [singlestore] copies_ddl => |true|
+[singlestore] reads_routine_ddl => |false|
 [singlestore] switches_database => |true|
 [singlestore] switches_database_in_session => |false|
 [singlestore] picks_schema => |false|
