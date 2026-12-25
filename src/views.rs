@@ -3983,7 +3983,14 @@ pub(crate) fn result_controls(
                         }))
                 }),
         )
-        .flex_shrink_0()
+        // While edits block switching views, give Apply and Discard priority.
+        .map(|bar| {
+            if results.read(cx).delegate().has_pending() {
+                bar.min_w_0().overflow_hidden()
+            } else {
+                bar.flex_shrink_0()
+            }
+        })
         .track_focus(&session.view_focus);
     Some(
         match shown {

@@ -66,7 +66,7 @@ pub(super) fn connection_menu(
     })
     .item(action(
         "Duplicate Connection…",
-        Workspace::duplicate_profile,
+        |workspace, index, window, cx| workspace.duplicate_profile(index, None, window, cx),
     ))
     .item(action(
         "Copy Connection String (Includes Password)",
