@@ -265,6 +265,11 @@ impl Workspace {
             );
             return;
         }
+        let grid = results.read(cx).delegate();
+        if !grid.columns().is_empty() && grid.hidden_columns() == grid.columns().len() {
+            self.note("Show a column before adding a row.".into(), cx);
+            return;
+        }
         if !self.confirm_stale(StaleResume::NewRow, cx) {
             return;
         }

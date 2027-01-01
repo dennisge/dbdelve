@@ -863,10 +863,13 @@ impl Workspace {
         let was_active = window.is_window_active();
         let read = {
             let key = id.clone();
-            let needs_password = config.password().is_some() && config.password_command().is_none();
+            let workspace = config.databricks_workspace().map(str::to_owned);
+            let needs_password = !config.signs_with_aws()
+                && config.password().is_some()
+                && config.password_command().is_none();
             spawn_blocking(cx.background_executor(), move || {
                 if needs_password {
-                    store::password(&key)
+                    store::password(&key, workspace.as_deref())
                 } else {
                     Ok(None)
                 }

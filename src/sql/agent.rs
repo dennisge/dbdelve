@@ -1186,9 +1186,10 @@ mod tests {
 
     #[test]
     fn an_unlisted_function_asks_in_read_only_where_nothing_holds_the_session() {
-        // SQL Server and Snowflake take no server-side hold, so a function the
+        // These engines take no server-side hold, so a function the
         // gate cannot vouch for asks in every mode there.
         for (engine, text) in [
+            (Engine::SingleStore, "SELECT my_udf(a) FROM t"),
             (Engine::Snowflake, "SELECT SYSTEM$PIPE_FORCE_RESUME('p')"),
             (Engine::SqlServer, "SELECT dbo.my_udf(a) FROM t"),
         ] {

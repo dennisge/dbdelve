@@ -38644,7 +38644,7 @@ fn the_initial_connections_tree_restores_idle_rows_without_a_front_profile(
         }
         std::fs::write(directory.join("profiles.toml"), file).unwrap();
 
-        let (workspace, cx) = launch(cx);
+        let (workspace, cx) = launch_with_all_connections(cx);
         assert_eq!(selected_rows(&workspace, cx).0, [a, b]);
         for id in ["a", "b"] {
             assert_eq!(profile_state(&workspace, cx, id), "idle");
@@ -47939,7 +47939,7 @@ fn an_updated_row_is_marked_on_the_gutter_and_unmarked_when_discarded(cx: &mut T
 }
 
 #[gpui::test]
-fn result_controls_share_the_footer_and_columns_can_be_toggled(cx: &mut TestAppContext) {
+fn column_picker_from_header_keeps_view_switch_out_of_footer(cx: &mut TestAppContext) {
     store::tests::with_home(|| {
         let (workspace, cx) = launch_on_sqlite_holding(cx, EMPTY_BIRDS);
         let id = open_own_table(&workspace, cx, "birds");
@@ -47969,6 +47969,10 @@ fn result_controls_share_the_footer_and_columns_can_be_toggled(cx: &mut TestAppC
         click_selector(cx, "column-option-1");
         assert!(cx.debug_bounds("column-header-1").is_some());
         click_selector(cx, "hide-all-columns");
+        press(cx, "escape");
+        settle(cx);
+        assert!(cx.debug_bounds("column-search").is_none());
+        click_selector(cx, "choose-hidden-columns");
         click_selector(cx, "show-all-columns");
         assert!(cx.debug_bounds("column-header-0").is_some());
         press(cx, "escape");
@@ -47999,7 +48003,7 @@ fn disconnect_from_the_menu_closes_only_the_clicked_connection(cx: &mut TestAppC
                     .in_transaction = in_transaction;
             });
             let b = connections_row(&workspace, cx, &connection_row("b")).unwrap();
-            pick_from_connections_menu(cx, b, 4);
+            pick_from_connections_menu(cx, b, 5);
             settle(cx);
             assert_eq!(
                 profile_state(&workspace, cx, "b"),
@@ -48016,7 +48020,7 @@ fn disconnect_from_the_menu_closes_only_the_clicked_connection(cx: &mut TestAppC
         }
 
         let a = connections_row(&workspace, cx, &connection_row("a")).unwrap();
-        pick_from_connections_menu(cx, a, 4);
+        pick_from_connections_menu(cx, a, 5);
         settle(cx);
         assert_eq!(profile_state(&workspace, cx, "a"), "idle");
         workspace.read_with(cx, |workspace, _| {
@@ -48032,11 +48036,11 @@ fn connection_shortcuts_target_the_clicked_profile_and_confirm_removal(cx: &mut 
     store::tests::with_home(|| {
         let (workspace, cx) = two_connections(cx);
         let b = connections_row(&workspace, cx, &connection_row("b")).unwrap();
-        pick_from_connections_menu(cx, b, 5);
+        pick_from_connections_menu(cx, b, 6);
         settle(cx);
         assert!(clipboard_text(cx).starts_with("sqlite://"));
         assert_eq!(front_profile(&workspace, cx), "a");
-        pick_from_connections_menu(cx, b, 6);
+        pick_from_connections_menu(cx, b, 7);
         settle(cx);
         assert!(
             palette_mode(&workspace, cx)
@@ -48055,7 +48059,7 @@ fn connection_shortcuts_target_the_clicked_profile_and_confirm_removal(cx: &mut 
             assert_eq!(workspace.profiles.len(), 2);
             assert_eq!(workspace.projects.len(), 1);
         });
-        pick_from_connections_menu(cx, b, 4);
+        pick_from_connections_menu(cx, b, 5);
         settle(cx);
         workspace.read_with(cx, |workspace, _| {
             assert_eq!(
@@ -48125,6 +48129,21 @@ fn an_empty_table_keeps_headers_before_a_row_is_added(cx: &mut TestAppContext) {
         assert!(cx.debug_bounds("column-header-0").is_some());
         assert!(cx.debug_bounds("column-header-1").is_some());
         assert!(cx.debug_bounds("row-number-0").is_none());
+
+        open_column_picker(cx);
+        click_selector(cx, "hide-all-columns");
+        press(cx, "escape");
+        settle(cx);
+        cx.dispatch_action(crate::actions::NewRow);
+        settle(cx);
+        assert_eq!(
+            shown_notice(&workspace, cx).as_deref(),
+            Some("Show a column before adding a row.")
+        );
+        click_selector(cx, "choose-hidden-columns");
+        click_selector(cx, "show-all-columns");
+        press(cx, "escape");
+        settle(cx);
 
         cx.dispatch_action(crate::actions::NewRow);
         settle(cx);
@@ -66762,7 +66781,9 @@ fn open_column_picker(cx: &mut VisualTestContext) {
     cx.simulate_mouse_down(at, gpui::MouseButton::Right, gpui::Modifiers::default());
     cx.simulate_mouse_up(at, gpui::MouseButton::Right, gpui::Modifiers::default());
     settle(cx);
-    for _ in 0..3 { cx.simulate_keystrokes("down"); }
+    for _ in 0..3 {
+        cx.simulate_keystrokes("down");
+    }
     press(cx, "enter");
     settle(cx);
 }

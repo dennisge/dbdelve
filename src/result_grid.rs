@@ -1069,8 +1069,9 @@ impl ResultGrid {
             .collect();
         grid.carry_widths(&widths);
         grid.sort = stored.sort.clone();
+        let all_hidden = !stored.hidden.is_empty() && stored.hidden.len() == grid.columns.len();
         grid = grid.with_column_view(&ColumnView {
-            all_hidden: !stored.hidden.is_empty() && stored.hidden.len() == grid.columns.len(),
+            all_hidden,
             hidden: stored.hidden.clone(),
             pinned: stored.pinned.clone(),
             parsed: stored
@@ -1469,8 +1470,12 @@ impl ResultGrid {
         self.view.insert(at, col);
     }
 
+    fn can_choose_columns(&self) -> bool {
+        !self.input_open() && !self.has_pending() && self.sending_row().is_none()
+    }
+
     pub(crate) fn hide_all_columns(&mut self) {
-        if self.input_open() || self.has_pending() || self.sending_row().is_some() {
+        if !self.can_choose_columns() {
             return;
         }
         self.view.clear();
@@ -1484,7 +1489,7 @@ impl ResultGrid {
     /// Replace the visible set in one pass, preserving the order of any
     /// matching pinned columns and restoring the rest in fetched order.
     pub(crate) fn show_only_columns(&mut self, indices: &[usize]) {
-        if self.input_open() || self.has_pending() || self.sending_row().is_some() {
+        if !self.can_choose_columns() {
             return;
         }
         let mut wanted = vec![false; self.columns.len()];
@@ -1697,7 +1702,10 @@ impl ResultGrid {
             }
         }
         self.hide_columns(&view.hidden);
-        if view.all_hidden && self.view.len() == 1 && view.hidden.iter().any(|key| self.column_keyed(key)==self.view.first().copied()) {
+        if view.all_hidden
+            && let [last] = self.view.as_slice()
+            && view.hidden.contains(&self.column_key(*last))
+        {
             self.hide_all_columns();
         }
         self.binary_forms = view
@@ -5542,17 +5550,20 @@ pub(crate) fn snap_back(
     dropped
 }
 
-fn choose_columns(table: &Entity<TableState<ResultGrid>>) -> PopupMenuItem {
+fn choose_columns(table: &Entity<TableState<ResultGrid>>, grid: &ResultGrid) -> PopupMenuItem {
     let table = table.clone();
-    PopupMenuItem::new("Choose Columns…").on_click(move |_, _, cx| {
-        table.update(cx, |table, cx| {
-            let grid = table.delegate_mut();
-            if !grid.input_open() && !grid.has_pending() && grid.sending_row().is_none() {
-                grid.column_picker_open = true;
-                cx.notify();
-            }
-        });
-    })
+    PopupMenuItem::new("Choose Columns…")
+        .disabled(!grid.can_choose_columns())
+        .on_click(move |_, window, cx| {
+            table.update(cx, |table, cx| {
+                let grid = table.delegate_mut();
+                if grid.can_choose_columns() {
+                    grid.column_picker_open = true;
+                    window.refresh();
+                    cx.notify();
+                }
+            });
+        })
 }
 
 /// A header's menu: hide, pin or unpin that column, bring back the hidden
@@ -5593,7 +5604,7 @@ fn column_menu(
                 .on_click(relay(|grid, _| grid.show_all_columns())),
         )
     })
-    .item(choose_columns(table))
+    .item(choose_columns(table, grid))
     .when_some(parsing, |menu, current| {
         let table = table.clone();
         menu.separator()
@@ -6320,7 +6331,7 @@ impl TableDelegate for ResultGrid {
                     Box::new(crate::ShowAllColumns),
                 )
             })
-            .item(choose_columns(&cx.entity()))
+            .item(choose_columns(&cx.entity(), self))
             .when_some(parse_as, |menu, parse_as| {
                 menu.item(PopupMenuItem::submenu(
                     format!("Parse \u{201c}{name}\u{201d} As"),

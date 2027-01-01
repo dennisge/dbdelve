@@ -185,7 +185,8 @@ impl Target {
                     self.engine,
                     Engine::Postgres
                         | Engine::MySql
-                        | Engine::MariaDb | Engine::SingleStore
+                        | Engine::MariaDb
+                        | Engine::SingleStore
                         | Engine::SqlServer
                         | Engine::Redis
                         | Engine::ClickHouse

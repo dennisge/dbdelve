@@ -1566,15 +1566,12 @@ impl Workspace {
                         NodeAction::FilterTables => state.table_scope_of(&node).is_some(),
                         _ => true,
                     });
+                    let connected = profile.connection().is_some();
                     let menu = node_items(menu, &node, actions, &menu_workspace);
-                    let menu = super::database_tools::tools_menu(menu, &node, &menu_workspace, window, cx);
+                    let menu =
+                        super::database_tools::tools_menu(menu, &node, &menu_workspace, window, cx);
                     if node.kind == NodeKind::Connection {
-                        connection_menu(
-                            menu.separator(),
-                            &node.profile,
-                            matches!(profile.state, ProfileState::Connected(_)),
-                            &menu_workspace,
-                        )
+                        connection_menu(menu.separator(), &node.profile, connected, &menu_workspace)
                     } else {
                         menu
                     }
@@ -1603,11 +1600,10 @@ impl Workspace {
             .size_full()
             .flex()
             .flex_col()
-            .child(ui::sidebar_filter(
-                &self.connections.filter,
-                "Filter loaded objects",
-                t,
-            ).child(self.render_tree_filters(None, t, cx)))
+            .child(
+                ui::sidebar_filter(&self.connections.filter, "Filter loaded objects", t)
+                    .child(self.render_tree_filters(None, t, cx)),
+            )
             .children(empty_filter(state, &self.connections.filter, t, cx))
             .child(
                 div()

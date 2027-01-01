@@ -16,7 +16,6 @@ use mongodb::error::{Error, ErrorKind};
 use mongodb::event::{EventHandler, sdam::SdamEvent};
 use mongodb::options::{ClientOptions, Credential, ServerAddress, Tls, TlsOptions};
 use mongodb::{Client, ClientSession, Database};
-use percent_encoding::{NON_ALPHANUMERIC, utf8_percent_encode};
 use time::OffsetDateTime;
 use time::format_description::BorrowedFormatItem;
 use time::macros::format_description;
@@ -34,7 +33,7 @@ use crate::mql::{self, Arg, Call, CursorMethod, DbMethod, Method, Show, Target, 
 
 use crate::db::mongo::{
     APPLIED, AWS_NEEDS_TLS, DEFAULT_PORT, MongoConfig, TYPE_ORDER, aws_secret_in, bson,
-    option_pairs, typed_json, uses_aws_iam,
+    connection_string, typed_json, uses_aws_iam,
 };
 #[cfg(test)]
 use crate::db::mongo::{AWS_IAM_OPTIONS, config_from_url, with_aws_iam};
@@ -51,65 +50,6 @@ const SAMPLE_SIZE: i32 = 1000;
 
 /// The server's code for a collection or database that does not exist.
 const NAMESPACE_NOT_FOUND: i32 = 26;
-
-/// The connection string the driver is handed: the profile's fields
-/// percent-encoded into it, and its options as typed, so the driver reads
-/// `authSource` and the rest exactly as it would from a URL.
-fn connection_string(config: &MongoConfig) -> Result<String, DbError> {
-    let server = &config.server;
-    let host = server.host.trim();
-    if host.is_empty() || host.contains(['@', '/', '?', '#']) || host.contains(char::is_whitespace)
-    {
-        return Err(plain_error(format!(
-            "Host {host} is not a host name or a list of them."
-        )));
-    }
-    let hosts = match (config.srv || config.seed_list(), server.port) {
-        (true, Some(_)) => {
-            return Err(plain_error(
-                "A port belongs in the host list for a seed list, and an SRV name takes none."
-                    .into(),
-            ));
-        }
-        (true, None) => host.to_string(),
-        (false, port) => {
-            // An IPv6 address, which a URI brackets; one colon is a port.
-            let host = match host.matches(':').count() > 1 && !host.starts_with('[') {
-                true => format!("[{host}]"),
-                false => host.to_string(),
-            };
-            match port {
-                Some(port) => format!("{host}:{port}"),
-                None => host,
-            }
-        }
-    };
-    let encoded = |text: &str| utf8_percent_encode(text, NON_ALPHANUMERIC).to_string();
-    // A password only beside a user. Blank is not sent at all: the server
-    // refuses an empty one, and the mechanisms that take none (X.509, AWS from
-    // the environment) are told apart from SCRAM by its absence.
-    let credentials = match (server.user.as_str(), server.password.as_str()) {
-        ("", _) => String::new(),
-        (user, "") => format!("{}@", encoded(user)),
-        (user, password) => format!("{}:{}@", encoded(user), encoded(password)),
-    };
-    let scheme = match config.srv {
-        true => "mongodb+srv",
-        false => "mongodb",
-    };
-    let options = config.options.trim().trim_start_matches('?');
-    // Said rather than left to the driver's default, which an SRV name's TXT
-    // record overrides with the source its password logins use.
-    let sourced = option_pairs(options).any(|(_, key, _)| key.eq_ignore_ascii_case("authSource"));
-    let source = match uses_aws_iam(options) && !sourced {
-        true => "&authSource=%24external",
-        false => "",
-    };
-    Ok(format!(
-        "{scheme}://{credentials}{hosts}/{}?{options}{source}",
-        encoded(config.login_database.as_deref().unwrap_or(&server.database))
-    ))
-}
 
 /// A key in `options` that the profile's own fields decide, named in the
 /// error rather than silently overridden by them.

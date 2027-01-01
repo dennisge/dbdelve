@@ -3169,15 +3169,30 @@ fn render_result_body(
                 cx,
             ))
         }
-        QueryState::Complete { .. } if {
-            let grid = results.read(cx).delegate();
-            !grid.columns().is_empty() && grid.hidden_columns() == grid.columns().len()
-        } => {
+        QueryState::Complete { .. }
+            if {
+                let grid = results.read(cx).delegate();
+                !grid.columns().is_empty() && grid.hidden_columns() == grid.columns().len()
+            } =>
+        {
             let table = results.clone();
-            Some(centered(button("choose-hidden-columns", "All columns hidden · Choose Columns…", Tone::Quiet, Control::Compact, t)
-            .debug_selector(|| "choose-hidden-columns".into())
-            .on_click(move |_,_,cx| table.update(cx, |table,cx| {table.delegate_mut().column_picker_open=true;cx.notify();}))
-            .into_any_element()))
+            Some(centered(
+                button(
+                    "choose-hidden-columns",
+                    "All columns hidden · Choose Columns…",
+                    Tone::Quiet,
+                    Control::Compact,
+                    t,
+                )
+                .debug_selector(|| "choose-hidden-columns".into())
+                .on_click(move |_, _, cx| {
+                    table.update(cx, |table, cx| {
+                        table.delegate_mut().column_picker_open = true;
+                        cx.notify();
+                    })
+                })
+                .into_any_element(),
+            ))
         }
         // A restored snapshot written before it kept a row count is `Complete`
         // over zero rows it can nonetheless show, so the count alone cannot
@@ -3188,7 +3203,7 @@ fn render_result_body(
             messages,
             ..
         } if *rows == 0 && !has_rows => {
- show_headers = !results.read(cx).delegate().result().columns.is_empty();
+            show_headers = !results.read(cx).delegate().result().columns.is_empty();
             let cancelled =
                 results.read(cx).delegate().result().stopped == Some(db::Stopped::Cancelled);
             let line = quiet_line(empty_outcome(cancelled, *rows_affected));
@@ -3405,10 +3420,18 @@ fn render_result_body(
             .and_then(|panel| render_row_inspector(results, folded, edit, panel, scope, cx))
             .map(|panel| (panel, folded)),
     };
-    let body = div().size_full().flex().min_h_0().relative()
-        .when(results.read(cx).delegate().column_picker_open, |body| {
-            body.child(div().absolute().top_0().left_0().child(column_picker(results,t)))
-        });
+    let body = div().size_full().flex().min_h_0().relative().when(
+        results.read(cx).delegate().column_picker_open,
+        |body| {
+            body.child(
+                div()
+                    .absolute()
+                    .top_0()
+                    .left_0()
+                    .child(column_picker(results, t)),
+            )
+        },
+    );
     match panel {
         None => body.child(content),
         // Folded, the panel keeps a strip of the edge rather than
@@ -4966,17 +4989,16 @@ pub(crate) fn render_hidden_columns(
     })
 }
 
-fn column_picker(
-    results: &Entity<TableState<ResultGrid>>,
-    t: Theme,
-) -> impl IntoElement {
+fn column_picker(results: &Entity<TableState<ResultGrid>>, t: Theme) -> impl IntoElement {
     let results = results.clone();
     let target = results.clone();
     gpui_component::popover::Popover::new(("column-picker", results.entity_id()))
         .anchor(gpui::Anchor::TopLeft)
+        .trigger(button("columns-anchor", "", Tone::Quiet, Control::Compact, t).invisible())
         .open(true)
-        .on_open_change(move |open,_,cx| {
-            target.update(cx, |table,cx| {
+        .on_open_change(move |open, window, cx| {
+            window.refresh();
+            target.update(cx, |table, cx| {
                 table.delegate_mut().column_picker_open = *open;
                 cx.notify();
             });

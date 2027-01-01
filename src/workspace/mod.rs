@@ -527,7 +527,7 @@ pub(crate) struct Workspace {
     /// one that overwrites it, whatever it has made since.
     pub(crate) store_unreadable: bool,
     pub(crate) next_generation: u64,
-connection_copy: Option<gpui::Task<()>>,
+    connection_copy: Option<gpui::Task<()>>,
     /// Each search snapshots the catalog and tab in front. A connection form
     /// can suspend the search that opened it until the user cancels.
     pub(crate) palette: Option<Entity<Palette>>,
@@ -855,7 +855,7 @@ impl Workspace {
             reveal_on_rows: None,
             store_unreadable: false,
             next_generation: 0,
-connection_copy: None,
+            connection_copy: None,
             palette: None,
             crumb_picker: None,
             palette_recents: Vec::new(),

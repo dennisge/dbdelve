@@ -7244,10 +7244,13 @@ impl Workspace {
                     t,
                 )
                 .child(self.render_tree_filters(Some(profile), t, cx))
-.when(lists_schemas && !profile.session.tree_filters.names_only, |row| {
-                    row.child(self.render_fold_schemas(true, t))
-                        .child(self.render_fold_schemas(false, t))
-                }),
+                .when(
+                    lists_schemas && !profile.session.tree_filters.names_only,
+                    |row| {
+                        row.child(self.render_fold_schemas(true, t))
+                            .child(self.render_fold_schemas(false, t))
+                    },
+                ),
             )
             .child(div().flex_1().min_h_0().child(content))
     }

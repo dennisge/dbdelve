@@ -882,9 +882,12 @@ impl Engine {
             | Self::MariaDb
             | Self::SqlServer
             | Self::MongoDb => true,
-            Self::SingleStore | Self::Snowflake | Self::ClickHouse | Self::Oracle | Self::Redis | Self::Generic => {
-                false
-            }
+            Self::SingleStore
+            | Self::Snowflake
+            | Self::ClickHouse
+            | Self::Oracle
+            | Self::Redis
+            | Self::Generic => false,
         }
     }
 
@@ -1947,6 +1950,9 @@ impl ConnectionConfig {
             .remove(b'~');
         let encode = |value: &str| utf8_percent_encode(value, SAFE).to_string();
         let scheme = self.engine().as_str();
+        if self.password_command().is_some() {
+            return Err("This profile uses a password command, not a saved password.");
+        }
         match self {
             Self::Sqlite { path, .. } | Self::Turso { path, .. } | Self::DuckDb { path, .. } => {
                 const PATH: &percent_encoding::AsciiSet = &SAFE.remove(b'/').remove(b':');
@@ -1988,11 +1994,15 @@ impl ConnectionConfig {
             }
             _ => {}
         }
-        if self.password_command().is_some() {
-            return Err("This profile uses a password command, not a saved password.");
-        }
         if let Self::MongoDb(config) = self {
-            return mongo::clipboard_url(config, password);
+            return mongo::clipboard_url(
+                config,
+                if config.signs_with_aws() {
+                    ""
+                } else {
+                    password
+                },
+            );
         }
         let server = self.server().ok_or("This connection has no URL.")?;
         let host = server.host.trim();
@@ -8200,6 +8210,7 @@ pub(crate) fn assert_agent_open_reads_and_refuses_a_write(
 pub(crate) fn every_shape() -> Vec<ConnectionConfig> {
     vec![
         ConnectionConfig::postgres(ServerConfig::default()),
+        ConnectionConfig::SingleStore(ServerConfig::default()),
         ConnectionConfig::MySql(ServerConfig::default()),
         ConnectionConfig::MariaDb(ServerConfig::default()),
         ConnectionConfig::SqlServer(ServerConfig::default()),
@@ -9694,6 +9705,25 @@ mod tests {
         for engine in Engine::ALL {
             assert_eq!(Engine::parse(engine.as_str()), Ok(engine));
         }
+    }
+
+    #[test]
+    fn clipboard_urls_do_not_copy_passwords_from_other_login_methods() {
+        let mongo =
+            ConnectionConfig::from_url("mongodb://host/?authMechanism=MONGODB-AWS&tls=true")
+                .unwrap();
+        assert!(!mongo.clipboard_url("unused").unwrap().contains("unused"));
+        let mut external = every_shape()
+            .into_iter()
+            .find(|c| matches!(c, ConnectionConfig::External(_)))
+            .unwrap();
+        if let ConnectionConfig::External(config) = &mut external {
+            config.options.password_command = Some(PasswordCommand {
+                command: "example".into(),
+                expires: 0,
+            });
+        }
+        assert!(external.clipboard_url("").is_err());
     }
 
     #[test]
@@ -11638,7 +11668,8 @@ mod tests {
             let engine = config.engine();
             let expected = !matches!(
                 engine,
-                Engine::SqlServer
+                Engine::SingleStore
+                    | Engine::SqlServer
                     | Engine::Snowflake
                     | Engine::Databricks
                     | Engine::MongoDb
